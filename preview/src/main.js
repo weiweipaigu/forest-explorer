@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {paperTextures,paperMaterial,makeCard,crossCard,paperLights} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {palette:C,trees,shrubs} from './scene-data.js';
+import {palette as C,trees,shrubs} from './scene-data.js';
 export function start(){const stage=document.getElementById('stage'),status=document.getElementById('status');window.forestStage='建立 WebGL renderer';const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.setClearColor(C.ground);const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(35,1,.1,100);let angle=.35;const target=new THREE.Vector3(0,1,0);function view(){camera.position.set(Math.sin(angle)*24,24,Math.cos(angle)*24);camera.lookAt(target)}view();window.forestStage='生成紙張材質';const paper=paperTextures(renderer,{color:'#f6efe2',size:256,unitsPerTile:5});paperLights(scene,{mapSize:1024,shadowExtent:17,distance:35,keyIntensity:2,fillIntensity:.65});
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(70,70),paperMaterial({color:C.ground,map:paper.map,normalMap:paper.normalMap}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 function flat(shape,color,y){const m=new THREE.Mesh(new THREE.ShapeGeometry(shape),paperMaterial({color}));m.rotation.x=-Math.PI/2;m.position.y=y;m.receiveShadow=true;scene.add(m);return m}
