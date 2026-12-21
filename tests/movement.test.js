@@ -17,3 +17,5 @@ test('expanded areas and both bridges are reachable',()=>{for(const zone of zone
 test('original area remains level and upper forest rises',()=>{assert.equal(groundHeight(0,8),0);assert.ok(groundHeight(-15,-26)>.1);assert.equal(groundHeight(stream.x,-26),0);});
 
 test('100 by 100 map, waterfall and ridge',()=>{assert.equal(bounds.maxX-bounds.minX,100);assert.equal(bounds.maxZ-bounds.minZ,100);assert.ok(groundHeight(-35,-60)>5);assert.ok(inPool(landmarks.pool.x,landmarks.pool.z));assert.equal(walkable(landmarks.cave.x,landmarks.cave.z),false);assert.ok(surfaceHeight(stream.x,-60)>groundHeight(stream.x,-60));});
+
+test('fourth bridge and lotus pond accessible from shore',()=>{assert.equal(stream.bridges.length,4);assert.ok(pathTo(spawn,{x:stream.x,z:-80}).length);assert.equal(walkable(33,-14),false);assert.ok(pathTo(spawn,{x:33,z:-9.5}).length);});

@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import {paperTextures,paperLights,fitShadow} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {palette as C,spawn,observations as habitatObservations,wildlife,groundHeight,surfaceHeight,zones} from './scene-data.js?v=033';
-import {buildHabitat} from './habitat.js?v=033';
+import {palette as C,spawn,observations as habitatObservations,wildlife,groundHeight,surfaceHeight,zones} from './scene-data.js?v=034';
+import {buildHabitat} from './habitat.js?v=034';
 import {createHero} from './hero.js?v=023';
-import {walkable,stepPosition,pathTo} from './movement.js?v=033';
-import {buildWildlife} from './wildlife.js?v=033';
+import {walkable,stepPosition,pathTo} from './movement.js?v=034';
+import {buildWildlife} from './wildlife.js?v=034';
+import {createAudio} from './audio.js?v=034';
 const observations=[...habitatObservations,...wildlife];
 export function start(){
  const stage=document.getElementById('stage'),status=document.getElementById('status'),note=document.getElementById('observation');
@@ -13,7 +14,7 @@ export function start(){
  window.forestStage='生成紙張材質';const paper=paperTextures(renderer,{color:'#f6efe2',size:256,unitsPerTile:5});const lights=paperLights(scene,{mapSize:1024,shadowExtent:19,distance:40,keyIntensity:2,fillIntensity:.7});
  window.forestStage='生成森林微棲地';const habitat=buildHabitat(scene,paper);
  window.forestStage='生成主人翁';const hero=createHero(paper);scene.add(hero.group);
- window.forestStage='生成森林生物';const fauna=buildWildlife(scene,paper);
+ window.forestStage='生成森林生物';const fauna=buildWildlife(scene,paper);const audio=createAudio(document.getElementById('audio-toggle'),document.getElementById('audio-volume'));
  let pos={...spawn},path=[],keys=new Set(),angle=.35,follow=new THREE.Vector3(pos.x,1,pos.z),last=performance.now(),time=0,seen=null,stopped=false;
  const offset=new THREE.Vector3(),ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3(),pointer=new THREE.Vector2();
  const marker=new THREE.Mesh(new THREE.RingGeometry(.18,.24,24),new THREE.MeshBasicMaterial({color:0xffefbb,side:THREE.DoubleSide}));marker.rotation.x=-Math.PI/2;marker.visible=false;scene.add(marker);
@@ -39,7 +40,7 @@ export function start(){
  stage.append(renderer.domElement);resize();addEventListener('resize',resize);
  function frame(now){if(stopped)return;const dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;if(document.hidden)return;time+=dt;let dx=0,dz=0;const forward=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0),right=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0);
  if(forward||right){dx=-Math.sin(angle)*forward+Math.cos(angle)*right;dz=-Math.cos(angle)*forward-Math.sin(angle)*right;const n=Math.hypot(dx,dz);dx=dx/n*3.2*dt;dz=dz/n*3.2*dt;}else if(path.length){const p=path[0],x=p.x-pos.x,z=p.z-pos.z,d=Math.hypot(x,z);if(d<.08){path.shift();if(!path.length)marker.visible=false;}else{const step=Math.min(d,3.2*dt);dx=x/d*step;dz=z/d*step;}}
- const next=stepPosition(pos,dx,dz),mx=next.x-pos.x,mz=next.z-pos.z,moving=Math.hypot(mx,mz)>.0001;if(path.length&&!moving&&(Math.abs(dx)+Math.abs(dz)>.001)){path=[];marker.visible=false;}pos=next;hero.group.position.set(pos.x,surfaceHeight(pos.x,pos.z),pos.z);hero.update(time,moving,mx,mz);follow.lerp(new THREE.Vector3(pos.x,1+groundHeight(pos.x,pos.z),pos.z),1-Math.exp(-6*dt));view();fitShadow(lights,follow);const zone=zones.reduce((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)<Math.hypot(b.x-pos.x,b.z-pos.z)?a:b);document.getElementById('zone-name').textContent=zone.title;habitat.update(time,pos);scene.updateMatrixWorld(true);fauna.update(time,pos);updateSightlines(dt);
+ const next=stepPosition(pos,dx,dz),mx=next.x-pos.x,mz=next.z-pos.z,moving=Math.hypot(mx,mz)>.0001;if(path.length&&!moving&&(Math.abs(dx)+Math.abs(dz)>.001)){path=[];marker.visible=false;}pos=next;audio.update(pos,moving,Math.hypot(mx,mz));hero.group.position.set(pos.x,surfaceHeight(pos.x,pos.z),pos.z);hero.update(time,moving,mx,mz);follow.lerp(new THREE.Vector3(pos.x,1+groundHeight(pos.x,pos.z),pos.z),1-Math.exp(-6*dt));view();fitShadow(lights,follow);const zone=zones.reduce((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)<Math.hypot(b.x-pos.x,b.z-pos.z)?a:b);document.getElementById('zone-name').textContent=zone.title;habitat.update(time,pos);scene.updateMatrixWorld(true);fauna.update(time,pos);updateSightlines(dt);
  const near=observations.filter(o=>Math.hypot(o.x-pos.x,o.z-pos.z)<1.45).sort((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)-Math.hypot(b.x-pos.x,b.z-pos.z))[0];if(near&&seen!==near.id){showNote(near);}if(!near){seen=null;note.hidden=true;}
  renderer.render(scene,camera);}
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();stopped=true;renderer.setAnimationLoop(null);window.forestFail('WebGL 已中斷，請重新整理。');});
