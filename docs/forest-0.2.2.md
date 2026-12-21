@@ -1,0 +1,1 @@
+Child explorer proportions, larger round head, shorter limbs, friendly face, hiking hat and backpack. Local foliage clearance and camera ray-based fading near observation targets; nearby optional observation buttons guide players to walkable approach positions. Separate inkcap observation. No global forest redesign. Browser validation and visual acceptance pending.
