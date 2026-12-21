@@ -1,4 +1,5 @@
-import {species} from './species-data.js?v=035';
+import {modelIds} from './model-ids.js?v=036';
+import {species} from './species-data.js?v=036b';
 export const palette={ground:'#a5ac83',path:'#d8bd90',water:'#609e99',trunk:'#79583e',leaf:['#40664b','#6c8956','#8c9e63']};
 export const spawn={x:0,z:8};
 export const bounds={minX:-50,maxX:50,minZ:-84,maxZ:16};
@@ -60,12 +61,12 @@ observations.push({id:'pond',x:33,z:-9.5,target:{x:33,y:.85,z:-11},title:'林間
  const addedStations=[
  ['bluebottle',1,12,2,12,1.1],['grasshopper',-3,10,-3.7,10,.5],
  ['spider',-6,-8,-6,-9,1.5],['moth',-30,-43,-31,-43,1.4],
- ['rhinoceros',-32,-14,-33,-14,.6],['millipede',-37,-3,-37.6,-3,.1],
+ ['rhinoceros',-32,-14,-33,-14,.6],['millipede',-37,-3,-37.6,-3,0],
  ['stag',-26,-22,-27,-22,.4],['damselfly',3,-21,4,-21,.8],
  ['watersnake',-1,-60,3.9,-60,.2],['bitterling',-1,-70,3,-70,.1],
- ['ratsnake',-25,-49,-26,-49,.4],['treefrog',33,-9.5,33,-11,.8],
- ['barbet',-25,-37,-26,-37,2],['pheasant',-35,-60,-36,-60,.3],
- ['squirrel',17,-27,18,-27,1.6],['muntjac',-29,-67,-30,-67,.6],
+ ['ratsnake',-25,-49,-26,-49,.4],['treefrog',37.5,-9.5,36.8,-11,.35],
+ ['barbet',-25,-37,-26,-37,2],['pheasant',-35,-60,-36,-60,0],
+ ['squirrel',17,-27,18,-27,1.6],['muntjac',-29,-67,-30,-67,0],
  ['bat',34,-46,34,-48,2]
  ];
  const safeStation=(x,z)=>{
@@ -73,8 +74,8 @@ observations.push({id:'pond',x:33,z:-9.5,target:{x:33,y:.85,z:-11},title:'林間
    !(Math.abs(a-stream.x)<stream.width/2+.28&&!stream.bridges.some(v=>Math.abs(b-v)<=stream.bridgeHalf-.28))&&
    !inPool(a,b)&&!isRockFace(a,b)&&!trees.some(([u,v,k])=>Math.hypot(a-u,b-v)<.48*k+.3)&&!rocks.some(([u,v,k])=>Math.hypot(a-u,b-v)<k+.3)&&
    !logs.some(l=>{const dx=a-l.x,dz=b-l.z,c=Math.cos(l.angle),s=Math.sin(l.angle);return Math.abs(dx*c-dz*s)<l.length/2+.35&&Math.abs(dx*s+dz*c)<.7;});
-  for(let r=0;r<=6;r+=.5)for(let i=0;i<16;i++){const a=Math.round((x+r*Math.cos(i*Math.PI/8))*2)/2,b=Math.round((z+r*Math.sin(i*Math.PI/8))*2)/2;if(clear(a,b))return {x:a,z:b};}
+  for(let r=0;r<=6;r+=.5)for(let i=0;i<16;i++){const a=Math.round((x+r*Math.cos(i*Math.PI/8))*2)/2,b=Math.round((z+r*Math.sin(i*Math.PI/8))*2)/2;if(clear(a,b)&&[...observations,...wildlife].every(o=>Math.hypot(a-o.x,b-o.z)>=2.9))return {x:a,z:b};}
   throw new Error('找不到可行走觀察點');
  };
- for(const [id,x,z,tx,tz,y] of addedStations){const p=safeStation(x,z);observations.push({id,...p,target:{x:tx,y:groundHeight(tx,tz)+y,z:tz},...species[id],station:true});}
+ for(const [id,x,z,tx,tz,y] of addedStations){const p=safeStation(x,z);if(modelIds.includes(id)){wildlife.push({id,kind:id,...p,target:{x:tx,y,z:tz},...species[id]});}else{observations.push({id,...p,target:{x:tx,y:groundHeight(tx,tz)+y,z:tz},...species[id],station:true});}}
  for(const id of ['wood','inkcap']){const o=observations.find(o=>o.id===id);Object.assign(o,species[id]);}
