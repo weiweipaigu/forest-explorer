@@ -5,10 +5,11 @@ import { readFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
+import {renderModelAtlas} from './model-review.mjs';
 const root=resolve('preview'), out=resolve('qa-output');
 await mkdir(out,{recursive:true});
 const types={'.js':'text/javascript','.html':'text/html; charset=utf-8','.webp':'image/webp','.svg':'image/svg+xml','.md':'text/plain','.css':'text/css'};
-const server=createServer(async(req,res)=>{try{let path=resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(path===root)path=resolve(root,'index.html');if(!path.startsWith(root+sep)){res.writeHead(403).end();return;}const b=await readFile(path);res.writeHead(200,{'Content-Type':types[extname(path)]||'application/octet-stream'}).end(b);}catch{res.writeHead(404).end();}});
+const server=createServer(async(req,res)=>{try{if(req.url==='/__qa_models'){const html=await readFile(resolve(root,'index.html'),'utf8'),importmap=html.match(/<script type="importmap">[\s\S]*?<\/script>/)?.[0];res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end('<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8">'+importmap+'</head><body></body></html>');return;}let path=resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(path===root)path=resolve(root,'index.html');if(!path.startsWith(root+sep)){res.writeHead(403).end();return;}const b=await readFile(path);res.writeHead(200,{'Content-Type':types[extname(path)]||'application/octet-stream'}).end(b);}catch{res.writeHead(404).end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const profile=await mkdtemp(resolve(tmpdir(),'forest-chrome-'));
 const chrome=spawn(process.env.CHROME_BIN||'google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
@@ -33,10 +34,11 @@ try{
   assert.deepEqual(photos,{count:17,ok:17});
   assert.match(await evalJS("document.getElementById('species-count').textContent"),/0 \/ 25/);
   const sight=await evalJS("(()=>{const b=[...document.querySelectorAll('.sighting')].find(b=>!b.hidden&&b.getAttribute('aria-label')==='烏鴉鳳蝶');if(!b)return false;b.click();return true;})()");
-  if(sight){let discovered=false;for(let i=0;i<80;i++){await sleep(150);discovered=await evalJS("!document.getElementById('observation').hidden && document.getElementById('note-title').textContent==='烏鴉鳳蝶' && document.getElementById('note-image').naturalWidth>0");if(discovered)break;}assert.ok(discovered,'observation photo did not appear');await capture(label+'-observation');}
+  if(sight){let discovered=false;for(let i=0;i<80;i++){await sleep(150);discovered=await evalJS("!document.getElementById('observation').hidden && document.getElementById('note-title').textContent==='烏鴉鳳蝶' && document.getElementById('note-image').naturalWidth>0");if(discovered)break;}assert.ok(discovered,'observation photo did not appear');const layout=await evalJS("(()=>{const h=document.querySelector('header').getBoundingClientRect(),n=document.getElementById('observation').getBoundingClientRect(),a=document.querySelector('aside').getBoundingClientRect();return {headerBottom:h.bottom,noteTop:n.top,noteBottom:n.bottom,controlsTop:a.top};})()");if(mobile){assert.ok(layout.noteTop>=layout.headerBottom,'mobile header overlap');assert.ok(layout.noteBottom<=layout.controlsTop,'mobile controls overlap');}console.log(label,'observation layout',JSON.stringify(layout));await capture(label+'-observation');}
   else {console.log(label,'butterfly sight button outside initial camera; use keyboard/visual acceptance');}
   const turn=await evalJS("document.getElementById('turn').click();document.getElementById('reset').click();document.getElementById('status').textContent");console.log(label,'controls',turn);
  }
+ await call('Emulation.setDeviceMetricsOverride',{width:1600,height:1050,deviceScaleFactor:1,mobile:false});await call('Page.navigate',{url:base+'__qa_models'});await sleep(400);const atlas=await evalJS('('+renderModelAtlas.toString()+')()');assert.equal(atlas.length,17);console.log('Model atlas',JSON.stringify(atlas));const metrics=await call('Page.getLayoutMetrics');const size=metrics.cssContentSize;const sheet=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:size.width,height:size.height,scale:1}});await writeFile(resolve(out,'model-atlas.png'),Buffer.from(sheet.data,'base64'));
  assert.deepEqual(errors,[],'uncaught browser errors');
  console.log('Browser smoke passed: desktop/mobile WebGL initialization and all 17 decoded photos.');
 }finally{ws?.close();chrome.kill();server.close();await sleep(300);await rm(profile,{recursive:true,force:true}).catch(()=>{});}

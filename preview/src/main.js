@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import {paperTextures,paperLights,fitShadow} from '../vendor/papercraft/lib/paperkit-3d.js';
 import {palette as C,spawn,observations as habitatObservations,wildlife,groundHeight,surfaceHeight,zones} from './scene-data.js?v=036b';
-import {buildHabitat} from './habitat.js?v=035';
+import {buildHabitat} from './habitat.js?v=036c';
 import {createHero} from './hero.js?v=023';
 import {walkable,stepPosition,pathTo} from './movement.js?v=035';
-import {buildWildlife} from './wildlife.js?v=036b';
+import {buildWildlife} from './wildlife.js?v=036c';
 import {createAudio} from './audio.js?v=035';
 const observations=[...habitatObservations,...wildlife];
 export function start(){
  const stage=document.getElementById('stage'),status=document.getElementById('status'),note=document.getElementById('observation');
+ const header=document.querySelector('header'),controls=document.querySelector('aside');function measureUI(){document.documentElement.style.setProperty('--forest-header-bottom',Math.ceil(header.getBoundingClientRect().bottom)+'px');document.documentElement.style.setProperty('--forest-controls-height',Math.ceil(innerHeight-controls.getBoundingClientRect().top)+'px');}measureUI();if(window.ResizeObserver){const observer=new ResizeObserver(measureUI);observer.observe(header);observer.observe(controls);}addEventListener('resize',measureUI);
  window.forestStage='建立 WebGL renderer';const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.shadowMap.enabled=true;renderer.setClearColor(C.ground);
  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(38,1,.1,130);
  window.forestStage='生成紙張材質';const paper=paperTextures(renderer,{color:'#f6efe2',size:256,unitsPerTile:5});const lights=paperLights(scene,{mapSize:1024,shadowExtent:19,distance:40,keyIntensity:2,fillIntensity:.7});
