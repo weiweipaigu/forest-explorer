@@ -20,18 +20,31 @@ export function createHero(paper){
   for(const x of [-.29,.29])line(g,[[x,.66],[x*.8,.12]],green,.075);
  },g=>{line(g,[[-.28,.62],[.28,.62]],'#af783a',.025);},.16);
  body.add(torso);
- // Front and reverse are separately printed. No facial details on reverse.
- const outline=[[-.42,0],[.42,0],[.58,.2],[.62,.48],[.55,.74],[.36,.92],[-.36,.92],[-.55,.74],[-.62,.48],[-.58,.2]];
- const head=part(outline,skin,0,1.31,.025,g=>{
-  g.fillStyle=hair;g.beginPath();g.moveTo(-.65,.65);g.lineTo(-.65,1);g.lineTo(.65,1);g.lineTo(.65,.69);g.quadraticCurveTo(.32,.76,.12,.59);g.quadraticCurveTo(-.02,.77,-.28,.66);g.lineTo(-.52,.59);g.closePath();g.fill();
-  for(const x of [-.24,.24]){ellipse(g,x,.43,.065,.086,'#302e29');ellipse(g,x-.019,.462,.019,.021,'#fff4de');ellipse(g,x*1.56,.27,.087,.046,'#d99a82');line(g,[[x-.08,.56],[x,.575],[x+.07,.56]],'#65482f',.025);}
-  ellipse(g,0,.30,.035,.025,'#d6a37d');g.strokeStyle='#925c47';g.lineWidth=.028;g.beginPath();g.moveTo(-.10,.21);g.quadraticCurveTo(0,.13,.10,.21);g.stroke();
- },g=>{
-  g.fillStyle=hair;g.beginPath();g.moveTo(-.68,.24);g.quadraticCurveTo(-.43,.07,-.20,.12);g.lineTo(-.10,.20);g.lineTo(0,.12);g.lineTo(.12,.20);g.lineTo(.24,.11);g.quadraticCurveTo(.46,.10,.68,.28);g.lineTo(.68,1);g.lineTo(-.68,1);g.closePath();g.fill();
-  for(let i=-3;i<=3;i++)line(g,[[i*.12,.84],[i*.15,.57],[i*.12,.29]],i%2?'#614734':'#3e3027',.035);
- },.22);body.add(head);
- // Narrow side plates add head depth with hair behind the ears.
- for(const side of [-1,1]){const profile=part([[-.22,0],[.22,0],[.35,.24],[.34,.7],[.18,.88],[-.24,.88],[-.36,.57],[-.32,.18]],skin,side*.25,1.32,.015,g=>{g.fillStyle=hair;g.fillRect(-.40,.65,.8,.27);g.fillRect(-.4,.15,.27,.62);ellipse(g,.04,.34,.075,.10,'#d49d77');},g=>{g.fillStyle=hair;g.fillRect(-.4,.15,.27,.77);g.fillRect(-.4,.65,.8,.27);},.035);profile.rotation.y=side*Math.PI/2;body.add(profile);}
+ // One thin illustrated head, with separately drawn front and rear.
+ // No normal map, raised facial pieces, side plates or receiveShadow on the face.
+ const outline=[[-.37,0],[.37,0],[.54,.12],[.62,.34],[.61,.60],[.49,.80],[.28,.91],[-.28,.91],[-.49,.80],[-.61,.60],[-.62,.34],[-.54,.12]];
+ const shape=new THREE.Shape(outline.map(([x,y])=>new THREE.Vector2(x,y)));
+ function illustratedFace(rear){
+  const canvas=document.createElement('canvas');canvas.width=384;canvas.height=320;const g=canvas.getContext('2d');
+  g.setTransform(384/1.24,0,0,-320/.92,192,320);
+  g.fillStyle=skin;g.fillRect(-.62,0,1.24,.92);
+  g.fillStyle=hair;g.beginPath();
+  if(rear){g.moveTo(-.64,.18);g.quadraticCurveTo(-.35,.045,0,.10);g.quadraticCurveTo(.35,.045,.64,.18);}
+  else{g.moveTo(-.64,.40);g.quadraticCurveTo(-.51,.43,-.49,.64);g.quadraticCurveTo(-.18,.58,.09,.73);g.quadraticCurveTo(.31,.56,.48,.62);g.lineTo(.64,.43);}
+  g.lineTo(.64,1);g.lineTo(-.64,1);g.closePath();g.fill();
+  if(rear){line(g,[[-.36,.66],[-.28,.42],[-.21,.19]],'#644b37',.032);line(g,[[.09,.73],[.16,.42],[.25,.20]],'#644b37',.032);}
+  else{
+   for(const x of [-.22,.22])ellipse(g,x,.40,.041,.058,'#39342d');
+   g.strokeStyle='#985e47';g.lineWidth=.025;g.lineCap='round';g.beginPath();g.moveTo(-.085,.23);g.quadraticCurveTo(0,.16,.085,.23);g.stroke();
+  }
+  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;return tex;
+ }
+ const headGroup=new THREE.Group();body.add(headGroup);
+ function facePlane(rear){const geo=new THREE.ShapeGeometry(shape);const uv=geo.attributes.uv,p=geo.attributes.position;for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+.62)/1.24,p.getY(i)/.92);uv.needsUpdate=true;
+  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:illustratedFace(rear),side:THREE.FrontSide,toneMapped:false}));
+  m.rotation.y=rear?Math.PI:0;m.position.set(0,1.31,rear?-.011:.011);m.castShadow=!rear;m.receiveShadow=false;headGroup.add(m);
+ }
+ facePlane(false);facePlane(true);
  // Folded hat brim and low crown are visible from above and behind.
  const brim=volume(new THREE.CylinderGeometry(.78,.78,.055,16),'#d9b55d',0,2.19,.02);brim.scale.z=.76;body.add(brim);
  const crown=volume(new THREE.CylinderGeometry(.44,.51,.34,12),'#c6a050',0,2.39,.02);crown.scale.z=.85;body.add(crown);
@@ -55,5 +68,5 @@ export function createHero(paper){
   arm.add(part([[-.09,0],[.09,0],[.11,.10],[.08,.17],[-.08,.17],[-.11,.10]],skin,0,-.49,.015,null,null,.09));
   body.add(arm);arms.push(arm);
  }
- return {group,update(t,moving,dx,dz){if(moving){const want=Math.atan2(dx,dz);const delta=Math.atan2(Math.sin(want-group.rotation.y),Math.cos(want-group.rotation.y));group.rotation.y+=delta*.35;}const swing=moving?Math.sin(t*12)*.48:0;legs[0].rotation.x=swing;legs[1].rotation.x=-swing;arms[0].rotation.x=-swing*.75;arms[1].rotation.x=swing*.75;body.position.y=moving?Math.abs(Math.sin(t*12))*.035:0;}};
+ return {group,update(t,moving,dx,dz,cameraYaw){if(moving){const want=Math.atan2(dx,dz);const delta=Math.atan2(Math.sin(want-group.rotation.y),Math.cos(want-group.rotation.y));group.rotation.y+=delta*.35;}if(Number.isFinite(cameraYaw)){const rel=Math.atan2(Math.sin(cameraYaw-group.rotation.y),Math.cos(cameraYaw-group.rotation.y));const rear=Math.abs(rel)>Math.PI/2;const target=rear?rel-Math.sign(rel)*Math.PI:rel;headGroup.rotation.y=THREE.MathUtils.clamp(target,-.65,.65);}const swing=moving?Math.sin(t*12)*.48:0;legs[0].rotation.x=swing;legs[1].rotation.x=-swing;arms[0].rotation.x=-swing*.75;arms[1].rotation.x=swing*.75;body.position.y=moving?Math.abs(Math.sin(t*12))*.035:0;}};
 }
