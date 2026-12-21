@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {paperMaterial,makeCard,crossCard} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {palette as C,trees,ferns,logs,rocks,stream,groundHeight,waterHeight,landmarks,trails} from './scene-data.js?v=033';
+import {palette as C,trees,ferns,logs,rocks,stream,groundHeight,waterHeight,landmarks,trails} from './scene-data.js?v=034';
 export function buildHabitat(scene,paper){
  const occluders=[];const grounds=[];const materials=new Map();
  const mat=c=>{if(!materials.has(c))materials.set(c,paperMaterial({color:c,map:paper.map,normalMap:paper.normalMap}));return materials.get(c);};
@@ -23,6 +23,13 @@ export function buildHabitat(scene,paper){
  const pool=mesh(new THREE.CircleGeometry(1,36),'#508d8b',landmarks.pool.x,.055,landmarks.pool.z);pool.rotation.x=-Math.PI/2;pool.scale.set(landmarks.pool.rx,landmarks.pool.rz,1);pool.castShadow=false;
  // Continuous waterfall surface descending from elevated upstream to pool.
  const waterfall=mesh(new THREE.PlaneGeometry(stream.width,Math.hypot(3.2,2.5),8,8),'#a7d1cb',stream.x,1.64,-75.25);waterfall.rotation.x=-Math.atan2(2.5,3.2);waterfall.material=mat('#a7d1cb').clone();waterfall.material.side=THREE.DoubleSide;waterfall.castShadow=false;
+ const p=landmarks.pond,pondY=.42;
+ const pond=mesh(new THREE.CircleGeometry(1,48),'#648f79',p.x,pondY,p.z);pond.rotation.x=-Math.PI/2;pond.scale.set(p.rx,p.rz,1);pond.castShadow=false;
+ const lotus=[];for(let i=0;i<15;i++){const a=i*2.39996,r=.22+.68*Math.sqrt((i+.5)/15),x=p.x+Math.cos(a)*p.rx*r,z=p.z+Math.sin(a)*p.rz*r,y=pondY+.08+(i%3)*.13;
+ const leaf=mesh(new THREE.CircleGeometry(.55+(i%3)*.12,14),'#658a43',x,y,z);leaf.rotation.x=-Math.PI/2;leaf.castShadow=false;
+ mesh(new THREE.CylinderGeometry(.025,.035,y-.31,5),'#69854c',x,(y+.31)/2,z);
+ if(i%3===0){const stem=mesh(new THREE.CylinderGeometry(.035,.04,.65,6),'#718b48',x,pondY+.32,z);const bloom=new THREE.Group();bloom.position.set(x,pondY+.68,z);scene.add(bloom);for(let j=0;j<10;j++){const a=j*Math.PI/5,m=new THREE.Mesh(new THREE.SphereGeometry(1,6,4),mat(j%2?'#e69cae':'#f5c0c9'));m.position.set(Math.cos(a)*.19,.12,Math.sin(a)*.19);m.scale.set(.12,.30,.09);m.rotation.z=-Math.cos(a)*.65;m.rotation.x=Math.sin(a)*.65;bloom.add(m);}const center=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),mat('#dfbd55'));center.position.y=.17;bloom.add(center);lotus.push(bloom);}
+ }
  const foam=[];for(let i=0;i<12;i++){const m=plane(.4+(i%3)*.3,.10,'#e0e8d4',stream.x+(i%4-1.5)*.46,-73+(i%3)*.4,.075);foam.push(m);}
  for(let s of [-1,1])for(let i=0;i<4;i++){const m=mesh(new THREE.DodecahedronGeometry(1,0),'#777e70',stream.x+s*(2.1+i*.65),1.4+i*.15,-75.2);m.scale.set(1.1,1.9,1.4);}
  // Dark recessed rock opening, with solid collision region behind its entrance.
@@ -30,7 +37,7 @@ export function buildHabitat(scene,paper){
  for(const [dx,dy,dz,sx,sy,sz] of [[-2.7,1.6,1.6,1.8,2.8,2.0],[2.7,1.5,1.6,1.8,2.7,2.1],[0,3.4,1.2,3.3,1.5,2.4],[0,2,-1.1,3.7,2.6,2.6]]){const r=mesh(new THREE.DodecahedronGeometry(1,0),'#73796b',c.x+dx,cy+dy,c.z+dz);r.scale.set(sx,sy,sz);}
  // Small flowering patches in the clearing; instancing limits draw calls.
  const flowerGeo=new THREE.IcosahedronGeometry(.14,0),flowers=new THREE.InstancedMesh(flowerGeo,mat('#e5d29b'),48),stems=new THREE.InstancedMesh(new THREE.CylinderGeometry(.018,.025,.36,4),mat('#71884b'),48),dummy=new THREE.Object3D();
- for(let i=0;i<48;i++){const a=i*2.39996,r=2.8+((i*17)%43)/10,x=30+Math.cos(a)*r,z=-19+Math.sin(a)*r,y=groundHeight(x,z);dummy.position.set(x,y+.39,z);dummy.updateMatrix();flowers.setMatrixAt(i,dummy.matrix);dummy.position.y=y+.18;dummy.updateMatrix();stems.setMatrixAt(i,dummy.matrix);}scene.add(flowers,stems);
+ for(let i=0;i<48;i++){const a=i*2.39996,r=2.8+((i*17)%43)/10,x=30+Math.cos(a)*r,z=-19+Math.sin(a)*r,y=groundHeight(x,z);if(Math.hypot((x-p.x)/p.rx,(z-p.z)/p.rz)<1.15){dummy.position.set(x,-20,z);dummy.updateMatrix();flowers.setMatrixAt(i,dummy.matrix);stems.setMatrixAt(i,dummy.matrix);continue;}dummy.position.set(x,y+.39,z);dummy.updateMatrix();flowers.setMatrixAt(i,dummy.matrix);dummy.position.y=y+.18;dummy.updateMatrix();stems.setMatrixAt(i,dummy.matrix);}scene.add(flowers,stems);
 
  const ripples=[];for(let i=0;i<62;i++){const m=plane(.55+(i%3)*.24,.035,'#b4d2bd',stream.x+(i%3-1)*.62,-73+i*1.4,.052);ripples.push(m);}
  for(const bridge of stream.bridges)for(let i=0;i<9;i++){mesh(new THREE.BoxGeometry(stream.width+.8,.12,.25),'#b99768',stream.x,.09+waterHeight(bridge),bridge-1.1+i*.275);}
@@ -45,5 +52,5 @@ export function buildHabitat(scene,paper){
  const inkcap=card([[-.08,0],[.08,0],[.09,.65],[.42,.65],[.33,1.04],[.17,1.22],[-.17,1.22],[-.34,1.03],[-.42,.65],[-.09,.65]],P=>{P.fill('#e5d7bb');const g=P.g;g.fillStyle='#8a8172';g.fillRect(-.45,.64,.9,.57);for(let j=-3;j<=3;j++){g.strokeStyle='#c2b39b';g.lineWidth=.025;g.beginPath();g.moveTo(j*.1,.67);g.lineTo(j*.035,1.2);g.stroke();}g.fillStyle='#4c4941';g.fillRect(-.42,.65,.84,.09);},true);
  for(const l of logs){const log=mesh(new THREE.CylinderGeometry(.45,.53,l.length,9),'#805b40',l.x,.48+groundHeight(l.x,l.z),l.z);log.rotation.z=Math.PI/2;log.rotation.y=l.angle;for(let j=0;j<4;j++){const t=(j-1.5)*.6;put(ear,l.x+Math.cos(l.angle)*t,l.z-Math.sin(l.angle)*t+.43,.68,.66,.35);mesh(new THREE.DodecahedronGeometry(.38,0),'#71884c',l.x+Math.cos(l.angle)*t,.83+groundHeight(l.x+Math.cos(l.angle)*t,l.z-Math.sin(l.angle)*t),l.z-Math.sin(l.angle)*t).scale.y=.3;}for(let j=0;j<3;j++)put(inkcap,l.x-1+j*.38,l.z+1.15,.52+j*.06,0,.35);}
  for(let i=0;i<100;i++){const x=Math.sin(i*12.989)*21,z=-11+Math.cos(i*8.17)*26;if(Math.abs(x)<2||Math.abs(x-stream.x)<1.6)continue;const m=plane(.28+(i%3)*.15,.14,'#aa8255',x,z,.045+groundHeight(x,z));m.rotation.z=i;}
- return {occluders,grounds,update(t,pos){if(pos)for(const o of occluders)o.visible=Math.hypot(o.position.x-pos.x,o.position.z-pos.z)<44;for(let i=0;i<foam.length;i++){foam[i].scale.x=1+.25*Math.sin(t*4+i);foam[i].position.z=-73+(i%3)*.4+.13*Math.sin(t*3+i);}for(let i=0;i<ripples.length;i++)ripples[i].scale.x=1+.16*Math.sin(t*1.8+i);}};
+ return {occluders,grounds,update(t,pos){if(pos)for(const o of occluders)o.visible=Math.hypot(o.position.x-pos.x,o.position.z-pos.z)<44;for(let i=0;i<lotus.length;i++)lotus[i].rotation.z=.025*Math.sin(t*1.4+i);for(let i=0;i<foam.length;i++){foam[i].scale.x=1+.25*Math.sin(t*4+i);foam[i].position.z=-73+(i%3)*.4+.13*Math.sin(t*3+i);}for(let i=0;i<ripples.length;i++)ripples[i].scale.x=1+.16*Math.sin(t*1.8+i);}};
 }
