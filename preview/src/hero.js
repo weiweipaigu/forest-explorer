@@ -1,15 +1,59 @@
 import * as THREE from 'three';
-import {makeCard} from '../vendor/papercraft/lib/paperkit-3d.js';
+import {makeCard,paperMaterial} from '../vendor/papercraft/lib/paperkit-3d.js';
 export function createHero(paper){
  const group=new THREE.Group(),body=new THREE.Group();group.add(body);
- function part(pts,color,x,y,z,detail){const m=makeCard(pts,{paper,thickness:.05,pxPerUnit:48,back:'mirror',paint:P=>{P.fill(color);if(detail)detail(P.g);}});m.position.set(x,y,z);return m;}
  const rect=(w,h)=>[[-w/2,0],[w/2,0],[w/2,h],[-w/2,h]];
- const torso=part([[-.39,0],[.39,0],[.47,.53],[.29,.74],[-.29,.74],[-.47,.53]],'#d39746',0,.65,0,g=>{g.fillStyle='#f0d18a';g.fillRect(-.06,.08,.12,.56);g.fillStyle='#8b663a';g.fillRect(-.29,.18,.17,.18);g.fillRect(.12,.18,.17,.18);});body.add(torso);
- const head=part([[-.43,0],[.43,0],[.61,.28],[.59,.65],[.39,.91],[-.39,.91],[-.59,.65],[-.61,.28]],'#efc39b',0,1.32,.04,g=>{g.fillStyle='#694b32';g.fillRect(-.5,.71,1,.22);for(const x of [-.23,.23]){g.fillStyle='#302f2a';g.beginPath();g.ellipse(x,.45,.061,.085,0,0,Math.PI*2);g.fill();g.fillStyle='#fff3d7';g.beginPath();g.arc(x-.018,.48,.019,0,Math.PI*2);g.fill();g.fillStyle='#d89b85';g.beginPath();g.ellipse(x*1.55,.27,.087,.045,0,0,Math.PI*2);g.fill();}g.strokeStyle='#81543d';g.lineWidth=.028;g.beginPath();g.moveTo(-.095,.25);g.quadraticCurveTo(0,.16,.095,.25);g.stroke();});body.add(head);
- body.add(part([[-.8,0],[.8,0],[.73,.12],[.51,.16],[.43,.44],[-.43,.44],[-.51,.16],[-.73,.12]],'#d7b355',0,2.08,.07,g=>{g.fillStyle='#8f7145';g.fillRect(-.52,.13,1.04,.085);}));
- const bag=part(rect(.69,.65),'#526e57',0,.75,-.2);body.add(bag);
- const legs=[],arms=[];for(const side of [-1,1]){const leg=new THREE.Group();leg.position.set(side*.21,.68,0);leg.add(part(rect(.34,.52),'#4c615c',0,-.52,0));leg.add(part(rect(.40,.18),'#614b38',0,-.68,.09));body.add(leg);legs.push(leg);const arm=new THREE.Group();arm.position.set(side*.45,1.32,0);arm.add(part(rect(.23,.48),'#d39746',0,-.48,0));body.add(arm);arms.push(arm);}
- // Crosswise paper profile gives the explorer visible volume from side views.
- const side=part(rect(.36,.67),'#b98242',0,.66,0);side.rotation.y=Math.PI/2;body.add(side);
- return {group,update(t,moving,dx,dz){if(moving)group.rotation.y=Math.atan2(dx,dz);const swing=moving?Math.sin(t*12)*.52:0;legs[0].rotation.x=swing;legs[1].rotation.x=-swing;arms[0].rotation.x=-swing*.8;arms[1].rotation.x=swing*.8;body.position.y=moving?Math.abs(Math.sin(t*12))*.045:0;}};
+ function ellipse(g,x,y,rx,ry,c){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill();}
+ function line(g,pts,c,w=.025){g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();}
+ function part(pts,color,x,y,z,front,back,thickness=.055){
+  const paint=P=>{P.fill(color);if(front)front(P.g);};
+  const m=makeCard(pts,{paper,thickness,pxPerUnit:72,back:back?P=>{P.fill(color);back(P.g);}: 'mirror',paint,edgeWidth:.035});
+  m.position.set(x,y,z);return m;
+ }
+ function volume(geo,color,x,y,z){const m=new THREE.Mesh(geo,paperMaterial({color,map:paper.map,normalMap:paper.normalMap}));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m;}
+ const jacket='#ce984d',hair='#49372a',skin='#efc49d',green='#526f58',boots='#6d5140';
+ const shirt=[[-.38,0],[.38,0],[.46,.52],[.28,.72],[-.28,.72],[-.46,.52]];
+ const torso=part(shirt,jacket,0,.64,0,g=>{
+  g.fillStyle='#edc77e';g.fillRect(-.07,.04,.14,.62);line(g,[[0,.04],[0,.62]],'#997341',.02);
+  for(const x of [-.26,.12]){g.fillStyle='#b58142';g.fillRect(x,.13,.15,.18);line(g,[[x,.27],[x+.15,.27]],'#f0cd8b',.025);}
+  line(g,[[-.24,.7],[0,.53],[.24,.7]],'#86643e',.035);
+  for(const x of [-.29,.29])line(g,[[x,.66],[x*.8,.12]],green,.075);
+ },g=>{line(g,[[-.28,.62],[.28,.62]],'#af783a',.025);},.16);
+ body.add(torso);
+ // Front and reverse are separately printed. No facial details on reverse.
+ const outline=[[-.42,0],[.42,0],[.58,.2],[.62,.48],[.55,.74],[.36,.92],[-.36,.92],[-.55,.74],[-.62,.48],[-.58,.2]];
+ const head=part(outline,skin,0,1.31,.025,g=>{
+  g.fillStyle=hair;g.beginPath();g.moveTo(-.65,.65);g.lineTo(-.65,1);g.lineTo(.65,1);g.lineTo(.65,.69);g.quadraticCurveTo(.32,.76,.12,.59);g.quadraticCurveTo(-.02,.77,-.28,.66);g.lineTo(-.52,.59);g.closePath();g.fill();
+  for(const x of [-.24,.24]){ellipse(g,x,.43,.065,.086,'#302e29');ellipse(g,x-.019,.462,.019,.021,'#fff4de');ellipse(g,x*1.56,.27,.087,.046,'#d99a82');line(g,[[x-.08,.56],[x,.575],[x+.07,.56]],'#65482f',.025);}
+  ellipse(g,0,.30,.035,.025,'#d6a37d');g.strokeStyle='#925c47';g.lineWidth=.028;g.beginPath();g.moveTo(-.10,.21);g.quadraticCurveTo(0,.13,.10,.21);g.stroke();
+ },g=>{
+  g.fillStyle=hair;g.beginPath();g.moveTo(-.68,.24);g.quadraticCurveTo(-.43,.07,-.20,.12);g.lineTo(-.10,.20);g.lineTo(0,.12);g.lineTo(.12,.20);g.lineTo(.24,.11);g.quadraticCurveTo(.46,.10,.68,.28);g.lineTo(.68,1);g.lineTo(-.68,1);g.closePath();g.fill();
+  for(let i=-3;i<=3;i++)line(g,[[i*.12,.84],[i*.15,.57],[i*.12,.29]],i%2?'#614734':'#3e3027',.035);
+ },.22);body.add(head);
+ // Narrow side plates add head depth with hair behind the ears.
+ for(const side of [-1,1]){const profile=part([[-.22,0],[.22,0],[.35,.24],[.34,.7],[.18,.88],[-.24,.88],[-.36,.57],[-.32,.18]],skin,side*.25,1.32,.015,g=>{g.fillStyle=hair;g.fillRect(-.40,.65,.8,.27);g.fillRect(-.4,.15,.27,.62);ellipse(g,.04,.34,.075,.10,'#d49d77');},g=>{g.fillStyle=hair;g.fillRect(-.4,.15,.27,.77);g.fillRect(-.4,.65,.8,.27);},.035);profile.rotation.y=side*Math.PI/2;body.add(profile);}
+ // Folded hat brim and low crown are visible from above and behind.
+ const brim=volume(new THREE.CylinderGeometry(.78,.78,.055,16),'#d9b55d',0,2.19,.02);brim.scale.z=.76;body.add(brim);
+ const crown=volume(new THREE.CylinderGeometry(.44,.51,.34,12),'#c6a050',0,2.39,.02);crown.scale.z=.85;body.add(crown);
+ const band=volume(new THREE.CylinderGeometry(.52,.52,.075,12),'#846641',0,2.26,.02);band.scale.z=.85;body.add(band);
+ const bag=part([[-.34,0],[.34,0],[.42,.18],[.42,.59],[.26,.76],[-.26,.76],[-.42,.59],[-.42,.18]],green,0,.73,-.23,g=>{},g=>{
+  g.fillStyle='#6c8967';g.fillRect(-.32,.36,.64,.28);line(g,[[-.30,.57],[-.30,.20],[.30,.20],[.30,.57]],'#b2b98a',.022);
+  g.fillStyle='#3f5b49';g.fillRect(-.23,.10,.46,.25);line(g,[[-.20,.28],[.20,.28]],'#d4c58b',.025);
+  for(const x of [-.20,.20]){line(g,[[x,.67],[x,.45]],'#d0bb79',.075);g.fillStyle='#dbbd70';g.fillRect(x-.045,.40,.09,.08);}
+ },.26);body.add(bag);
+ const handle=volume(new THREE.BoxGeometry(.20,.08,.09),'#3e5846',0,1.50,-.24);body.add(handle);
+ const legs=[],arms=[];
+ for(const side of [-1,1]){
+  const leg=new THREE.Group();leg.position.set(side*.21,.67,0);
+  leg.add(part(rect(.31,.51),'#596e69',0,-.51,0,g=>{line(g,[[-.09,.08],[-.09,.45]],'#85968b',.025);},null,.14));
+  const shoe=volume(new THREE.BoxGeometry(.37,.18,.39),boots,0,-.58,.065);leg.add(shoe);
+  const sole=volume(new THREE.BoxGeometry(.39,.055,.41),'#493e32',0,-.655,.065);leg.add(sole);
+  leg.add(part(rect(.22,.12),'#d8b780',0,-.53,.267,g=>{line(g,[[-.07,.04],[.07,.04]],'#795f45',.02);},null,.025));
+  body.add(leg);legs.push(leg);
+  const arm=new THREE.Group();arm.position.set(side*.46,1.28,0);
+  arm.add(part([[-.12,0],[.12,0],[.14,.35],[-.14,.35]],jacket,0,-.36,0,g=>{line(g,[[-.11,.04],[.11,.04]],'#e8bf75',.04);},null,.10));
+  arm.add(part([[-.09,0],[.09,0],[.11,.10],[.08,.17],[-.08,.17],[-.11,.10]],skin,0,-.49,.015,null,null,.09));
+  body.add(arm);arms.push(arm);
+ }
+ return {group,update(t,moving,dx,dz){if(moving){const want=Math.atan2(dx,dz);const delta=Math.atan2(Math.sin(want-group.rotation.y),Math.cos(want-group.rotation.y));group.rotation.y+=delta*.35;}const swing=moving?Math.sin(t*12)*.48:0;legs[0].rotation.x=swing;legs[1].rotation.x=-swing;arms[0].rotation.x=-swing*.75;arms[1].rotation.x=swing*.75;body.position.y=moving?Math.abs(Math.sin(t*12))*.035:0;}};
 }
