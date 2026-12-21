@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {paperMaterial} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {wildlife,groundHeight} from './scene-data.js?v=035';
+import {wildlife,groundHeight} from './scene-data.js?v=036';
+import {buildSpeciesModel} from './species-models.js?v=036';
 import {wildlifePose} from './wildlife-behavior.js?v=032';
 export function buildWildlife(scene,paper){
  const mats=new Map();
@@ -32,6 +33,8 @@ export function buildWildlife(scene,paper){
  piece(model,'#4d372d',0,.55,.45,.21,.18,.25);piece(model,'#594034',0,.49,.63,.14,.10,.15);
  for(const s of [-1,1]){piece(model,'#533b2f',s*.15,.70,.40,.085,.105,.06);piece(model,'#241f1b',s*.14,.59,.60,.035,.035,.022,ball);for(const z of [-.30,.29]){const leg=new THREE.Group();leg.position.set(s*.16,.25,z);model.add(leg);rod(leg,[0,0,0],[s*.035,-.19,.035],.058,'#5a4030');piece(leg,'#4e362b',s*.035,-.20,.08,.075,.05,.12,ball);legs.push(leg);}}
  rod(model,[0,.30,-.43],[0,.42,-.93],.10,'#594030');rod(model,[0,.42,-.93],[.12,.32,-1.23],.072,'#594030');
+ }else if(buildSpeciesModel(o.kind,model,{piece,rod,ball,THREE})){
+ // Distinct original paper model; existing pose supplies subtle movement.
  }else{
  piece(model,'#26312a',0,0,0,.045,.045,.23,ball);
  for(const s of [-1,1]){const pivot=new THREE.Group();model.add(pivot);wing(pivot,s,'#202b29');wing(pivot,s,'#263734',true);wings.push({pivot,s});}

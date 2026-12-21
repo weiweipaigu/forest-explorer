@@ -1,4 +1,5 @@
-import {species} from './species-data.js?v=035';
+import {modelIds} from './model-ids.js?v=036';
+import {species} from './species-data.js?v=036';
 export const palette={ground:'#a5ac83',path:'#d8bd90',water:'#609e99',trunk:'#79583e',leaf:['#40664b','#6c8956','#8c9e63']};
 export const spawn={x:0,z:8};
 export const bounds={minX:-50,maxX:50,minZ:-84,maxZ:16};
@@ -76,5 +77,5 @@ observations.push({id:'pond',x:33,z:-9.5,target:{x:33,y:.85,z:-11},title:'林間
   for(let r=0;r<=6;r+=.5)for(let i=0;i<16;i++){const a=Math.round((x+r*Math.cos(i*Math.PI/8))*2)/2,b=Math.round((z+r*Math.sin(i*Math.PI/8))*2)/2;if(clear(a,b))return {x:a,z:b};}
   throw new Error('找不到可行走觀察點');
  };
- for(const [id,x,z,tx,tz,y] of addedStations){const p=safeStation(x,z);observations.push({id,...p,target:{x:tx,y:groundHeight(tx,tz)+y,z:tz},...species[id],station:true});}
+ for(const [id,x,z,tx,tz,y] of addedStations){const p=safeStation(x,z);if(modelIds.includes(id)){wildlife.push({id,kind:id,...p,target:{x:tx,y,z:tz},...species[id]});}else{observations.push({id,...p,target:{x:tx,y:groundHeight(tx,tz)+y,z:tz},...species[id],station:true});}}
  for(const id of ['wood','inkcap']){const o=observations.find(o=>o.id===id);Object.assign(o,species[id]);}
