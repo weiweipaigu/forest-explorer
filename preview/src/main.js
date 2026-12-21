@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import {paperTextures,paperLights,fitShadow} from '../vendor/papercraft/lib/paperkit-3d.js';
 import {palette as C,spawn,observations as habitatObservations,wildlife,groundHeight,surfaceHeight,zones} from './scene-data.js?v=035';
-import {buildHabitat} from './habitat.js?v=034';
+import {buildHabitat} from './habitat.js?v=035';
 import {createHero} from './hero.js?v=023';
 import {walkable,stepPosition,pathTo} from './movement.js?v=035';
 import {buildWildlife} from './wildlife.js?v=035';
-import {createAudio} from './audio.js?v=034';
+import {createAudio} from './audio.js?v=035';
 const observations=[...habitatObservations,...wildlife];
 export function start(){
  const stage=document.getElementById('stage'),status=document.getElementById('status'),note=document.getElementById('observation');
