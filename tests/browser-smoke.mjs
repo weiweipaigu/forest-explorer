@@ -1,0 +1,42 @@
+// Browser smoke test using Chrome's built-in DevTools protocol; no npm packages.
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import { readFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { resolve, extname, sep } from 'node:path';
+import { tmpdir } from 'node:os';
+import assert from 'node:assert/strict';
+const root=resolve('preview'), out=resolve('qa-output');
+await mkdir(out,{recursive:true});
+const types={'.js':'text/javascript','.html':'text/html; charset=utf-8','.webp':'image/webp','.svg':'image/svg+xml','.md':'text/plain','.css':'text/css'};
+const server=createServer(async(req,res)=>{try{let path=resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(path===root)path=resolve(root,'index.html');if(!path.startsWith(root+sep)){res.writeHead(403).end();return;}const b=await readFile(path);res.writeHead(200,{'Content-Type':types[extname(path)]||'application/octet-stream'}).end(b);}catch{res.writeHead(404).end();}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const profile=await mkdtemp(resolve(tmpdir(),'forest-chrome-'));
+const chrome=spawn(process.env.CHROME_BIN||'google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let ws;
+try{
+ let debugPort;for(let i=0;i<100;i++){try{debugPort=Number((await readFile(resolve(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]);if(debugPort)break;}catch{}await sleep(100);}assert.ok(debugPort,'Chrome debugger startup');
+ const pages=await (await fetch('http://127.0.0.1:'+debugPort+'/json/list')).json();
+ ws=new WebSocket(pages.find(p=>p.type==='page').webSocketDebuggerUrl);await new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',j,{once:true});});
+ let seq=0;const waiting=new Map(),errors=[];ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id){const q=waiting.get(m.id);if(q){waiting.delete(m.id);m.error?q.reject(Error(JSON.stringify(m.error))):q.resolve(m.result);}}else if(m.method==='Runtime.exceptionThrown'){errors.push(m.params.exceptionDetails.text+' '+(m.params.exceptionDetails.exception?.description||''));}});
+ const call=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;waiting.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
+ await call('Runtime.enable');await call('Page.enable');
+ const evalJS=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;};
+ const capture=async name=>{const r=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});await writeFile(resolve(out,name+'.png'),Buffer.from(r.data,'base64'));};
+ const base='http://127.0.0.1:'+server.address().port+'/';
+ for(const [label,width,height,mobile] of [['desktop',1280,800,false],['mobile',390,844,true]]){
+  await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
+  await call('Page.navigate',{url:base+'?qa='+label});
+  let status;for(let i=0;i<100;i++){await sleep(300);status=await evalJS("({stage:window.forestStage,status:document.getElementById('status')?.textContent,canvas:!!document.querySelector('#stage canvas'),hidden:document.getElementById('fallback')?.hidden})").catch(()=>null);if(status?.stage==='渲染完成'&&status.hidden)break;if(status?.status?.includes('Forest 0.3.6｜'))break;}
+  console.log(label,JSON.stringify(status));await capture(label+'-initial');assert.equal(status?.stage,'渲染完成',JSON.stringify(status));assert.ok(status.canvas&&status.hidden);
+  const photos=await evalJS("(async()=>{const {species}=await import('./src/species-data.js?v=036b');const entries=Object.values(species).filter(s=>s.photo);const result=await Promise.all(entries.map(s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth>0);i.onerror=()=>r(false);i.src=s.photo;})));return {count:entries.length,ok:result.filter(Boolean).length};})()");
+  assert.deepEqual(photos,{count:17,ok:17});
+  assert.match(await evalJS("document.getElementById('species-count').textContent"),/0 \/ 25/);
+  const sight=await evalJS("(()=>{const b=[...document.querySelectorAll('.sighting')].find(b=>!b.hidden&&b.getAttribute('aria-label')==='烏鴉鳳蝶');if(!b)return false;b.click();return true;})()");
+  if(sight){let discovered=false;for(let i=0;i<80;i++){await sleep(150);discovered=await evalJS("!document.getElementById('observation').hidden && document.getElementById('note-title').textContent==='烏鴉鳳蝶' && document.getElementById('note-image').naturalWidth>0");if(discovered)break;}assert.ok(discovered,'observation photo did not appear');await capture(label+'-observation');}
+  else {console.log(label,'butterfly sight button outside initial camera; use keyboard/visual acceptance');}
+  const turn=await evalJS("document.getElementById('turn').click();document.getElementById('reset').click();document.getElementById('status').textContent");console.log(label,'controls',turn);
+ }
+ assert.deepEqual(errors,[],'uncaught browser errors');
+ console.log('Browser smoke passed: desktop/mobile WebGL initialization and all 17 decoded photos.');
+}finally{ws?.close();chrome.kill();server.close();await sleep(300);await rm(profile,{recursive:true,force:true}).catch(()=>{});}
