@@ -52,7 +52,24 @@ test('new observation approaches do not coincide with other observations',()=>{c
 
 import {trails} from '../preview/src/scene-data.js';
 function trailDistance(x,z){let min=Infinity;for(const t of trails)for(let i=1;i<t.points.length;i++){const [ax,az]=t.points[i-1],[bx,bz]=t.points[i],dx=bx-ax,dz=bz-az,u=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));min=Math.min(min,Math.hypot(x-ax-u*dx,z-az-u*dz));}return min;}
-test('fish and water snake observation markers are reachable on the trail, not on water or bridge',()=>{for(const id of ['bitterling','watersnake']){const o=observations.find(o=>o.id===id);assert.ok(trailDistance(o.x,o.z)<1.15,id);assert.equal(o.target.x,o.x);assert.equal(o.target.z,o.z);assert.ok(pathTo(spawn,o).length);assert.ok(!inPool(o.x,o.z));assert.ok(Math.abs(o.x-stream.x)>stream.width/2+.4);}});
+test('aquatic animals have animated bodies but keep the observation marker on the reachable trail',()=>{
+ for(const id of ['bitterling','watersnake']){
+  const o=wildlife.find(o=>o.id===id);
+  assert.ok(o.trailMarker&&trailDistance(o.x,o.z)<1.15,id);
+  assert.ok(pathTo(spawn,o).length,id);
+  assert.ok(!inPool(o.x,o.z),id);
+  assert.ok(Math.abs(o.x-stream.x)>stream.width/2+.4,id);
+  assert.ok(Math.hypot(o.x-o.target.x,o.z-o.target.z)>2,id);
+ }
+ const fish=wildlife.find(o=>o.id==='bitterling');
+ assert.ok(inPool(fish.target.x,fish.target.z),'fish remains in the waterfall pool');
+});
+test('all wildlife has a rendered kind and both fungi have their own habitat model',()=>{
+ assert.equal(wildlife.length,23);
+ assert.deepEqual(observations.filter(o=>o.scientific).map(o=>o.id).sort(),['inkcap','wood']);
+ const habitat=readFileSync(new URL('../preview/src/habitat.js',import.meta.url),'utf8');
+ for(const id of ['inkcap','wood'])assert.ok(habitat.includes('species:'+id));
+});
 test('tree frog is perched on an existing tree away from the lotus pond',()=>{const o=wildlife.find(o=>o.id==='treefrog');assert.ok(o.target.y>=2);assert.ok(trees.some(([x,z])=>x===o.target.x&&z===o.target.z));assert.ok(Math.hypot(o.x-landmarks.pond.x,o.z-landmarks.pond.z)>15);});
 test('new species have distinct observable animation rather than static generic sway',()=>{for(const id of modelIds){const poses=Array.from({length:80},(_,i)=>wildlifePose(id,i/10,2));const span=k=>Math.max(...poses.map(p=>p[k]))-Math.min(...poses.map(p=>p[k]));assert.ok(Math.max(span('x'),span('y'),span('z'),span('turn'),span('wing'),span('sway'))>.12,id);}});
 test('moth card has corrected taxon and no long tail claim',()=>{assert.equal(species.moth.scientific,'Rinaca thibeta okurai');assert.equal(species.moth.photo,'./assets/species/moth.webp');});

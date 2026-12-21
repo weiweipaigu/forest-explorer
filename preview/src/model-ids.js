@@ -1,1 +1,1 @@
-export const modelIds=['spider','rhinoceros','millipede','ratsnake','treefrog','pheasant','muntjac','bat','damselfly','moth','barbet'];
+export const modelIds=['spider','rhinoceros','millipede','ratsnake','treefrog','pheasant','muntjac','bat','damselfly','moth','barbet','bluebottle','grasshopper','stag','watersnake','bitterling','squirrel'];
