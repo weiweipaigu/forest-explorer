@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {paperMaterial} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {wildlife,groundHeight} from './scene-data.js?v=034';
+import {wildlife,groundHeight} from './scene-data.js?v=035';
 import {wildlifePose} from './wildlife-behavior.js?v=032';
 export function buildWildlife(scene,paper){
  const mats=new Map();
