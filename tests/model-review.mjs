@@ -9,7 +9,8 @@ export async function renderModelAtlas(){
  const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
  renderer.setSize(240,180);renderer.setPixelRatio(1);renderer.setClearColor('#e6e1d1');
  const paper=paperTextures(renderer,{color:'#f6efe2',size:256,unitsPerTile:5});paperLights(scene,{keyIntensity:2.4,fillIntensity:.9,mapSize:512,shadowExtent:4,distance:10});
- buildWildlife(source,paper);buildHabitat(source,paper);
+ const fauna=buildWildlife(source,paper);buildHabitat(source,paper);
+ const motionIds=['barbet','spider','muntjac','bat','ratsnake','millipede','treefrog','rhinoceros','pheasant','moth','damselfly'];const snapshot=id=>{const model=source.getObjectByName('species:'+id).getObjectByName('animal');const values=[];model.traverse(o=>values.push(...o.position.toArray(),...o.quaternion.toArray(),...o.scale.toArray()));return values;};fauna.update(0,{x:0,z:8});const first=Object.fromEntries(motionIds.map(id=>[id,snapshot(id)]));const animated=new Set();for(let t=.25;t<3;t+=.25){fauna.update(t,{x:0,z:8});for(const id of motionIds)if(snapshot(id).some((v,i)=>Math.abs(v-first[id][i])>.025))animated.add(id);}if(animated.size!==motionIds.length)throw Error('missing visible motion: '+motionIds.filter(id=>!animated.has(id)));console.log('Animated models',animated.size);fauna.update(0,{x:0,z:8});
  const grid=document.createElement('main');grid.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:12px;';document.body.style.cssText='margin:0;padding:16px;background:#f5f1e7;color:#293c30;font:16px system-ui,"Noto Sans CJK TC",sans-serif;';
  const title=document.createElement('h1');title.textContent='Forest 0.3.7 — 17 種照片與實際模型';document.body.append(title,grid);
  const ids=['barbet','spider','muntjac','bat','ratsnake','millipede','inkcap','treefrog','frog','butterfly','rhinoceros','pheasant','stick','bird','marten','moth','damselfly'];const counts=[];
