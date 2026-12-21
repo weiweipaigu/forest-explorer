@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import {paperTextures,paperLights,fitShadow} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {palette as C,spawn,observations as habitatObservations,wildlife,groundHeight,surfaceHeight,zones} from './scene-data.js?v=036b';
-import {buildHabitat} from './habitat.js?v=036c';
+import {palette as C,spawn,observations as habitatObservations,wildlife,groundHeight,surfaceHeight,zones} from './scene-data.js?v=037';
+import {buildHabitat} from './habitat.js?v=037';
 import {createHero} from './hero.js?v=023';
-import {walkable,stepPosition,pathTo} from './movement.js?v=035';
-import {buildWildlife} from './wildlife.js?v=036c';
-import {createAudio} from './audio.js?v=035';
+import {walkable,stepPosition,pathTo} from './movement.js?v=037';
+import {buildWildlife} from './wildlife.js?v=037';
+import {createAudio} from './audio.js?v=037';
 const observations=[...habitatObservations,...wildlife];
 export function start(){
  const stage=document.getElementById('stage'),status=document.getElementById('status'),note=document.getElementById('observation');
@@ -29,7 +29,7 @@ export function start(){
  function showNote(o){seen=o.id;if(o.scientific){discovered.add(o.id);updateCount();}document.getElementById('note-title').textContent=o.title;document.getElementById('note-text').textContent=o.text;const image=document.getElementById('note-image'),name=document.getElementById('note-scientific'),caption=document.getElementById('note-caption');name.textContent=o.scientific||'';name.hidden=!o.scientific;image.onerror=null;image.onload=null;image.hidden=true;caption.hidden=false;caption.textContent='載入照片…';image.alt=o.title;const fallback=()=>{image.onerror=()=>{image.hidden=true;caption.textContent='圖片暫時無法載入';};image.onload=()=>{image.hidden=false;};if(o.image){image.src=o.image;caption.textContent=o.imageCredit||'外觀示意圖・非生態照片';}else{image.removeAttribute('src');caption.textContent=o.scientific?'照片待補・先閱讀生態紀錄':'';caption.hidden=!o.scientific;}};if(o.photo){image.onerror=fallback;image.onload=()=>{image.hidden=false;caption.textContent=o.photoCredit;};image.src=o.photo;}else{fallback();}note.hidden=false;}
  function updateSightlines(dt){
   camera.updateMatrixWorld();const blocked=new Set();
-  for(const {o,b} of observationButtons){const d=Math.hypot(o.x-pos.x,o.z-pos.z);const target=fauna.target(o);sightTarget.set(target.x,target.y,target.z);if(d<6){sightDir.subVectors(sightTarget,camera.position);const distance=sightDir.length();sightRay.set(camera.position,sightDir.normalize());sightRay.far=Math.max(0,distance-.15);for(const f of foliage){if(f.root.visible&&Math.hypot(f.root.position.x-pos.x,f.root.position.z-pos.z)<32&&sightRay.intersectObject(f.root,true).length)blocked.add(f);}}const p=sightTarget.clone().project(camera);b.hidden=!(d<4.5&&p.z>-1&&p.z<1&&Math.abs(p.x)<.88&&Math.abs(p.y)<.75);if(!b.hidden){b.style.left=((p.x+1)*50)+'%';b.style.top=((1-p.y)*50)+'%';}}
+  for(const {o,b} of observationButtons){const d=Math.hypot(o.x-pos.x,o.z-pos.z);const target=o.station?{x:o.x,y:groundHeight(o.x,o.z)+.35,z:o.z}:fauna.target(o);sightTarget.set(target.x,target.y,target.z);if(d<6){sightDir.subVectors(sightTarget,camera.position);const distance=sightDir.length();sightRay.set(camera.position,sightDir.normalize());sightRay.far=Math.max(0,distance-.15);for(const f of foliage){if(f.root.visible&&Math.hypot(f.root.position.x-pos.x,f.root.position.z-pos.z)<32&&sightRay.intersectObject(f.root,true).length)blocked.add(f);}}const p=sightTarget.clone().project(camera);b.hidden=!(d<4.5&&p.z>-1&&p.z<1&&Math.abs(p.x)<.88&&Math.abs(p.y)<.75);if(!b.hidden){b.style.left=((p.x+1)*50)+'%';b.style.top=((1-p.y)*50)+'%';}}
   for(const f of foliage){const target=blocked.has(f)?.18:1;f.alpha+=(target-f.alpha)*Math.min(1,dt*12);if(Math.abs(f.alpha-target)<.01)f.alpha=target;for(const m of f.mats){const transparent=f.alpha<.99;if(m.transparent!==transparent){m.transparent=transparent;m.needsUpdate=true;}m.opacity=f.alpha;m.depthWrite=!transparent;}}
  }
  const movementKeys=new Set(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d']);
