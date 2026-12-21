@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import {paperTextures,paperLights} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {palette as C,spawn,observations} from './scene-data.js?v=022';
+import {palette as C,spawn,observations as habitatObservations,wildlife} from './scene-data.js?v=031';
 import {buildHabitat} from './habitat.js?v=022';
 import {createHero} from './hero.js?v=023';
 import {walkable,stepPosition,pathTo} from './movement.js?v=022';
+import {buildWildlife} from './wildlife.js?v=031';
+const observations=[...habitatObservations,...wildlife];
 export function start(){
  const stage=document.getElementById('stage'),status=document.getElementById('status'),note=document.getElementById('observation');
  window.forestStage='建立 WebGL renderer';const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.shadowMap.enabled=true;renderer.setClearColor(C.ground);
@@ -11,6 +13,7 @@ export function start(){
  window.forestStage='生成紙張材質';const paper=paperTextures(renderer,{color:'#f6efe2',size:256,unitsPerTile:5});paperLights(scene,{mapSize:1024,shadowExtent:21,distance:40,keyIntensity:2,fillIntensity:.7});
  window.forestStage='生成森林微棲地';const habitat=buildHabitat(scene,paper);
  window.forestStage='生成主人翁';const hero=createHero(paper);scene.add(hero.group);
+ window.forestStage='生成森林生物';const fauna=buildWildlife(scene,paper);
  let pos={...spawn},path=[],keys=new Set(),angle=.35,follow=new THREE.Vector3(pos.x,1,pos.z),last=performance.now(),time=0,seen=null,stopped=false;
  const offset=new THREE.Vector3(),ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3(),pointer=new THREE.Vector2();
  const marker=new THREE.Mesh(new THREE.RingGeometry(.18,.24,24),new THREE.MeshBasicMaterial({color:0xffefbb,side:THREE.DoubleSide}));marker.rotation.x=-Math.PI/2;marker.visible=false;scene.add(marker);
@@ -23,7 +26,7 @@ export function start(){
  function showNote(o){seen=o.id;document.getElementById('note-title').textContent=o.title;document.getElementById('note-text').textContent=o.text;note.hidden=false;}
  function updateSightlines(dt){
   camera.updateMatrixWorld();const blocked=new Set();
-  for(const {o,b} of observationButtons){const d=Math.hypot(o.x-pos.x,o.z-pos.z);sightTarget.set(o.target.x,o.target.y,o.target.z);if(d<6){sightDir.subVectors(sightTarget,camera.position);const distance=sightDir.length();sightRay.set(camera.position,sightDir.normalize());sightRay.far=Math.max(0,distance-.15);for(const f of foliage){if(sightRay.intersectObject(f.root,true).length)blocked.add(f);}}const p=sightTarget.clone().project(camera);b.hidden=!(d<4.5&&p.z>-1&&p.z<1&&Math.abs(p.x)<.88&&Math.abs(p.y)<.75);if(!b.hidden){b.style.left=((p.x+1)*50)+'%';b.style.top=((1-p.y)*50)+'%';}}
+  for(const {o,b} of observationButtons){const d=Math.hypot(o.x-pos.x,o.z-pos.z);const target=fauna.target(o);sightTarget.set(target.x,target.y,target.z);if(d<6){sightDir.subVectors(sightTarget,camera.position);const distance=sightDir.length();sightRay.set(camera.position,sightDir.normalize());sightRay.far=Math.max(0,distance-.15);for(const f of foliage){if(sightRay.intersectObject(f.root,true).length)blocked.add(f);}}const p=sightTarget.clone().project(camera);b.hidden=!(d<4.5&&p.z>-1&&p.z<1&&Math.abs(p.x)<.88&&Math.abs(p.y)<.75);if(!b.hidden){b.style.left=((p.x+1)*50)+'%';b.style.top=((1-p.y)*50)+'%';}}
   for(const f of foliage){const target=blocked.has(f)?.18:1;f.alpha+=(target-f.alpha)*Math.min(1,dt*12);if(Math.abs(f.alpha-target)<.01)f.alpha=target;for(const m of f.mats){const transparent=f.alpha<.99;if(m.transparent!==transparent){m.transparent=transparent;m.needsUpdate=true;}m.opacity=f.alpha;m.depthWrite=!transparent;}}
  }
  const movementKeys=new Set(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d']);
@@ -36,8 +39,8 @@ export function start(){
  stage.append(renderer.domElement);resize();addEventListener('resize',resize);
  function frame(now){if(stopped)return;const dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;if(document.hidden)return;time+=dt;let dx=0,dz=0;const forward=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0),right=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0);
  if(forward||right){dx=-Math.sin(angle)*forward+Math.cos(angle)*right;dz=-Math.cos(angle)*forward-Math.sin(angle)*right;const n=Math.hypot(dx,dz);dx=dx/n*3.2*dt;dz=dz/n*3.2*dt;}else if(path.length){const p=path[0],x=p.x-pos.x,z=p.z-pos.z,d=Math.hypot(x,z);if(d<.08){path.shift();if(!path.length)marker.visible=false;}else{const step=Math.min(d,3.2*dt);dx=x/d*step;dz=z/d*step;}}
- const next=stepPosition(pos,dx,dz),mx=next.x-pos.x,mz=next.z-pos.z,moving=Math.hypot(mx,mz)>.0001;if(path.length&&!moving&&(Math.abs(dx)+Math.abs(dz)>.001)){path=[];marker.visible=false;}pos=next;hero.group.position.set(pos.x,0,pos.z);hero.update(time,moving,mx,mz);follow.lerp(new THREE.Vector3(pos.x,1,pos.z),1-Math.exp(-6*dt));view();habitat.update(time);updateSightlines(dt);
- const near=observations.find(o=>Math.hypot(o.x-pos.x,o.z-pos.z)<1.45);if(near&&seen!==near.id){showNote(near);}if(!near){seen=null;note.hidden=true;}
+ const next=stepPosition(pos,dx,dz),mx=next.x-pos.x,mz=next.z-pos.z,moving=Math.hypot(mx,mz)>.0001;if(path.length&&!moving&&(Math.abs(dx)+Math.abs(dz)>.001)){path=[];marker.visible=false;}pos=next;hero.group.position.set(pos.x,0,pos.z);hero.update(time,moving,mx,mz);follow.lerp(new THREE.Vector3(pos.x,1,pos.z),1-Math.exp(-6*dt));view();habitat.update(time);fauna.update(time,pos);updateSightlines(dt);
+ const near=observations.filter(o=>Math.hypot(o.x-pos.x,o.z-pos.z)<1.45).sort((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)-Math.hypot(b.x-pos.x,b.z-pos.z))[0];if(near&&seen!==near.id){showNote(near);}if(!near){seen=null;note.hidden=true;}
  renderer.render(scene,camera);}
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();stopped=true;renderer.setAnimationLoop(null);window.forestFail('WebGL 已中斷，請重新整理。');});
  window.forestStage='繪製 3D 場景';frame(performance.now());window.forestStage='渲染完成';document.getElementById('fallback').hidden=true;status.textContent='點擊地面探索 · WASD / 方向鍵';renderer.setAnimationLoop(frame);
