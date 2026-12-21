@@ -1,4 +1,4 @@
-import {bounds,stream,trees,logs,rocks,inPool,isRockFace} from './scene-data.js?v=037';
+import {bounds,stream,trees,logs,rocks,inPool,isRockFace} from './scene-data.js?v=038';
 export function walkable(x,z){
  if(x<bounds.minX||x>bounds.maxX||z<bounds.minZ||z>bounds.maxZ)return false;
  if(Math.abs(x-stream.x)<stream.width/2+.28&&!stream.bridges.some(b=>Math.abs(z-b)<=stream.bridgeHalf-.28))return false;

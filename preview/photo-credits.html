@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>照片來源｜撒野森林探索</title>
+<style>
+body{margin:0;background:#fff6e4;color:#243d31;font:16px/1.65 system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:20px}
+a{color:#285840;text-underline-offset:.2em}
+ul{list-style:none;padding:0}
+li{padding:12px 0;border-bottom:1px solid #d7d9bd;overflow-wrap:anywhere}
+li:target{background:#e5ebcf}
+h2{margin:0;font-size:17px}
+p{margin:4px 0}
+</style>
+</head>
+<body><main>
+<a href="./">返回森林探索</a>
+<h1>照片來源與授權</h1>
+<p>既有 17 張照片由瑋瑋老師提供或取自《瑋瑋老師的撒野記事錄》既有圖鑑，不另外宣告開放授權。以下列出網路補充照片的作者、原照、授權與修改。授權只適用於各張照片，不代表網站或其他照片採同一授權。</p>
+<ul id="credits"></ul>
+</main>
+<script type="module">
+import {species} from './src/species-data.js?v=038';
+const list=document.getElementById('credits');
+function make(tag,label){const el=document.createElement(tag);el.textContent=label;return el;}
+function link(label,href){const el=make('a',label);el.href=href;return el;}
+for(const [id,item] of Object.entries(species)){
+ const c=item.photoLicense;if(!c)continue;
+ const row=make('li','');row.id=id;
+ row.append(make('h2',item.title),make('p','攝影：'+c.author+' ／ 照片標註：'+c.taxon));
+ const links=make('p','');links.append(link(c.title||'查看原照',c.source),' ｜ ',link(c.license,c.licenseUrl));
+ if(c.observation)links.append(' ｜ ',link('鑑定紀錄',c.observation));
+ row.append(links,make('p','修改：'+c.changes+(c.license.includes('BY-SA')?' 本 WebP 依相同授權提供。':'')));
+ list.append(row);
+}
+if(location.hash){document.getElementById(location.hash.slice(1))?.scrollIntoView();}
+</script>
+</body></html>

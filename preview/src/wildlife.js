@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {paperMaterial} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {wildlife,groundHeight} from './scene-data.js?v=037';
+import {wildlife,groundHeight} from './scene-data.js?v=038';
 import {buildSpeciesModel} from './species-models.js?v=037';
 import {wildlifePose} from './wildlife-behavior.js?v=037';
 export function buildWildlife(scene,paper){

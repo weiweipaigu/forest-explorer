@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {paperMaterial,makeCard,crossCard} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {palette as C,trees,ferns,logs,rocks,stream,groundHeight,waterHeight,landmarks,trails} from './scene-data.js?v=037';
+import {palette as C,trees,ferns,logs,rocks,stream,groundHeight,waterHeight,landmarks,trails,approachTrails,entrancePath} from './scene-data.js?v=038';
 export function buildHabitat(scene,paper){
  const occluders=[];const grounds=[];const materials=new Map();
  const mat=c=>{if(!materials.has(c))materials.set(c,paperMaterial({color:c,map:paper.map,normalMap:paper.normalMap}));return materials.get(c);};
@@ -13,11 +13,8 @@ export function buildHabitat(scene,paper){
  // Ribbon trail follows the same elevation function used by movement.
  function ribbon(points,width,color){const verts=[],idx=[];for(let i=0;i<points.length;i++){const [x,z]=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;for(const s of [-1,1]){const px=x+s*dz/len*width/2,pz=z-s*dx/len*width/2;verts.push(px,groundHeight(px,pz)+.035,pz);}if(i){const j=i*2;idx.push(j-2,j,j-1,j-1,j,j+1);}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();const m=mesh(g,color,0,0,0);m.material=mat(color).clone();m.material.side=THREE.DoubleSide;m.castShadow=false;grounds.push(m);}
  function route(nodes,width,color){const pts=[];for(let i=1;i<nodes.length;i++){const a=nodes[i-1],b=nodes[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.6);for(let j=0;j<n;j++)pts.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n]);}pts.push(nodes[nodes.length-1]);ribbon(pts,width,color);}
- route([[0,-12],[-2,-17],[-1,-22],[2,-27],[1,-34]],2.2,C.path);
- route([[-1,-22],[-7,-23],[-12,-26],[-15,-26],[-19,-30]],1.7,C.path);
- route([[2,-24],[5.8,-24],[10,-24],[14,-24],[17,-27]],1.8,C.path);
- for(const t of trails)route(t.points,t.width,C.path);
- const path=new THREE.Shape();path.moveTo(-1.6,-14);path.bezierCurveTo(-3,-6,1,1,-1.5,14);path.lineTo(1.5,14);path.bezierCurveTo(4,1,0,-6,1.7,-14);path.closePath();const trail=mesh(new THREE.ShapeGeometry(path),C.path,0,.025,0);trail.rotation.x=-Math.PI/2;
+ for(const t of [...approachTrails,...trails])route(t.points,t.width,C.path);
+ const path=new THREE.Shape();path.moveTo(...entrancePath.start);path.bezierCurveTo(...entrancePath.left);path.lineTo(...entrancePath.end);path.bezierCurveTo(...entrancePath.right);path.closePath();const trail=mesh(new THREE.ShapeGeometry(path),C.path,0,.025,0);trail.rotation.x=-Math.PI/2;
  plane(stream.width+.5,90,'#748b6c',stream.x,-29,.032);plane(stream.width,90,C.water,stream.x,-29,.04);
  plane(stream.width+.5,12,'#748b6c',stream.x,-81,3.232);plane(stream.width,12,C.water,stream.x,-81,3.24);
  const pool=mesh(new THREE.CircleGeometry(1,36),'#508d8b',landmarks.pool.x,.055,landmarks.pool.z);pool.rotation.x=-Math.PI/2;pool.scale.set(landmarks.pool.rx,landmarks.pool.rz,1);pool.castShadow=false;
