@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {paperMaterial} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {wildlife} from './scene-data.js?v=031';
+import {wildlife} from './scene-data.js?v=031a';
 import {wildlifePose} from './wildlife-behavior.js?v=031';
 export function buildWildlife(scene,paper){
  const mats=new Map();
@@ -8,25 +8,25 @@ export function buildWildlife(scene,paper){
  const oval=new THREE.IcosahedronGeometry(1,1),ball=new THREE.IcosahedronGeometry(1,0);
  function piece(parent,c,x,y,z,sx,sy,sz,geo=oval){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;parent.add(m);return m;}
  function rod(parent,a,b,r,c){const v=new THREE.Vector3(...a),w=new THREE.Vector3(...b),d=w.clone().sub(v);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),5),mat(c));m.position.copy(v).add(w).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());parent.add(m);return m;}
- function wing(parent,s,c,lower=false){const shape=new THREE.Shape();shape.moveTo(0,0);shape.lineTo(s*.31,lower?-.27:.31);shape.lineTo(s*.60,lower?-.18:.36);shape.lineTo(s*.49,lower?-.03:.04);shape.closePath();const m=new THREE.Mesh(new THREE.ShapeGeometry(shape),mat(c).clone());m.material.side=THREE.DoubleSide;m.rotation.x=-Math.PI/2;parent.add(m);}
+ function wing(parent,s,c,lower=false){const shape=new THREE.Shape();shape.moveTo(0,0);shape.lineTo(s*.31,lower?-.27:.31);shape.lineTo(s*.60,lower?-.18:.36);if(lower){shape.lineTo(s*.48,-.30);shape.lineTo(s*.50,-.47);shape.lineTo(s*.38,-.31);}shape.lineTo(s*.49,lower?-.03:.04);shape.closePath();const m=new THREE.Mesh(new THREE.ShapeGeometry(shape),mat(c).clone());m.material.side=THREE.DoubleSide;m.rotation.x=-Math.PI/2;parent.add(m);for(let j=0;j<4;j++){const spot=piece(parent,lower?'#4a917a':'#436f61',s*(.22+j*.075),.008,lower?.12:-.12,.038,.012,.06,ball);spot.rotation.y=s*.25;}if(lower){piece(parent,'#a35d68',s*.36,.015,.29,.045,.014,.035,ball);piece(parent,'#689aba',s*.47,.015,.19,.045,.014,.035,ball);}}
  const actors=wildlife.map(o=>{const root=new THREE.Group(),model=new THREE.Group();root.add(model);root.position.set(o.target.x,o.target.y,o.target.z);scene.add(root);let wings=[],legs=[];
  if(o.kind==='frog'){
- piece(model,'#5b873e',0,.14,0,.31,.21,.40);piece(model,'#7da54c',0,.17,.26,.29,.18,.20);
- for(const s of [-1,1]){piece(model,'#9bb767',s*.18,.29,.30,.095,.10,.09);piece(model,'#302e25',s*.18,.31,.36,.045,.048,.025);piece(model,'#6b9244',s*.27,.09,-.14,.18,.12,.26);rod(model,[s*.17,.12,.20],[s*.30,.025,.41],.045,'#72964c');rod(model,[s*.30,.025,.41],[s*.40,.025,.46],.028,'#72964c');}
+ piece(model,'#648b46',0,.14,0,.28,.17,.46);for(let j=0;j<5;j++)piece(model,'#4c5340',Math.sin(j*2.7)*.16,.29-Math.abs(j-2)*.013,-.22+j*.09,.055,.018,.05,ball);piece(model,'#7da54c',0,.17,.26,.29,.18,.20);
+ for(const s of [-1,1]){piece(model,'#9bb767',s*.18,.29,.30,.095,.10,.09);piece(model,'#302e25',s*.18,.31,.36,.045,.048,.025);piece(model,'#81896c',s*.27,.09,-.14,.14,.10,.31);rod(model,[s*.17,.12,.20],[s*.30,.025,.41],.045,'#72964c');rod(model,[s*.30,.025,.41],[s*.40,.025,.46],.028,'#72964c');piece(model,'#b6b888',s*.40,.025,.46,.065,.025,.055,ball);}
  }else if(o.kind==='stick'){
  // A small branch and a six-legged insect with two antennae.
  const branch=new THREE.Group();root.add(branch);branch.position.y=-.75;rod(branch,[0,0,0],[0,.96,0],.045,'#806143');rod(branch,[0,.45,0],[.34,.72,0],.025,'#806143');
- rod(model,[0,-.42,0],[0,.42,0],.035,'#9b794a');piece(model,'#897044',0,.42,0,.055,.075,.05);
- for(let i=0;i<3;i++)for(const s of [-1,1]){const y=-.22+i*.22;rod(model,[0,y,0],[s*.26,y+.09,0],.018,'#8c7043');rod(model,[s*.26,y+.09,0],[s*.41,y-.13,.035],.013,'#8c7043');}
+ rod(model,[0,-.42,0],[0,.42,0],.035,'#9b583b');piece(model,'#89523d',0,.42,0,.055,.075,.05);for(const s of [-1,1])rod(model,[s*.033,-.10,.015],[s*.033,.25,.015],.012,'#57888e');
+ for(let i=0;i<3;i++)for(const s of [-1,1]){const y=-.22+i*.22;rod(model,[0,y,0],[s*.26,y+.09,0],.018,'#925b43');rod(model,[s*.26,y+.09,0],[s*.41,y-.13,.035],.013,'#8c7043');}
  for(const s of [-1,1])rod(model,[s*.025,.45,0],[s*.15,.72,0],.012,'#81633c');
  }else if(o.kind==='beetle'){
- piece(model,'#3d3b2b',0,.07,0,.16,.11,.25);piece(model,'#514a34',0,.08,.23,.11,.09,.10);rod(model,[0,.177,-.19],[0,.16,.12],.011,'#b29a62');
- for(let i=0;i<3;i++)for(const s of [-1,1]){const leg=new THREE.Group();leg.position.set(s*.10,.07,-.14+i*.14);model.add(leg);rod(leg,[0,0,0],[s*.14,-.02,.04],.018,'#534631');rod(leg,[s*.14,-.02,.04],[s*.21,-.06,.10],.013,'#534631');legs.push(leg);}
- for(const s of [-1,1])rod(model,[s*.05,.10,.28],[s*.14,.10,.43],.013,'#534631');
+ piece(model,'#3d3b2b',0,.07,0,.16,.11,.25);piece(model,'#aa6337',0,.08,.23,.11,.09,.10);rod(model,[0,.177,-.19],[0,.16,.12],.011,'#747968');for(const s of [-1,1])piece(model,'#c9a35c',s*.095,.156,-.02,.045,.014,.085,ball);
+ for(let i=0;i<3;i++)for(const s of [-1,1]){const leg=new THREE.Group();leg.position.set(s*.10,.07,-.14+i*.14);model.add(leg);rod(leg,[0,0,0],[s*.14,-.02,.04],.018,'#a35e34');rod(leg,[s*.14,-.02,.04],[s*.21,-.06,.10],.013,'#a35e34');legs.push(leg);}
+ for(const s of [-1,1])rod(model,[s*.05,.10,.28],[s*.14,.10,.43],.013,'#a35e34');
  }else{
- piece(model,'#59452e',0,0,0,.045,.045,.23,ball);
- for(const s of [-1,1]){const pivot=new THREE.Group();model.add(pivot);wing(pivot,s,'#dbab45');wing(pivot,s,'#a66a38',true);wings.push({pivot,s});}
- for(const s of [-1,1])rod(model,[s*.02,0,.19],[s*.10,.04,.30],.012,'#59452e');
+ piece(model,'#26312a',0,0,0,.045,.045,.23,ball);
+ for(const s of [-1,1]){const pivot=new THREE.Group();model.add(pivot);wing(pivot,s,'#202b29');wing(pivot,s,'#263734',true);wings.push({pivot,s});}
+ for(const s of [-1,1])rod(model,[s*.02,0,.19],[s*.10,.04,.30],.012,'#26312a');
  }
  return {o,root,model,wings,legs};});
  return {update(t,pos){for(const a of actors){const d=Math.hypot(pos.x-a.o.x,pos.z-a.o.z),p=wildlifePose(a.o.kind,t,d);a.model.position.set(p.x,p.y,p.z);a.model.rotation.y=p.turn;a.model.rotation.z=p.sway;for(const {pivot,s} of a.wings)pivot.rotation.z=s*p.wing;for(let i=0;i<a.legs.length;i++)a.legs[i].rotation.y=Math.sin(t*10+i*Math.PI*.5)*.22;}},target(o){const a=actors.find(a=>a.o.id===o.id);if(!a)return o.target;return {x:a.root.position.x+a.model.position.x,y:a.root.position.y+a.model.position.y+.12,z:a.root.position.z+a.model.position.z};}};

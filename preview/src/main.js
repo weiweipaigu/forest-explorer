@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import {paperTextures,paperLights} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {palette as C,spawn,observations as habitatObservations,wildlife} from './scene-data.js?v=031';
-import {buildHabitat} from './habitat.js?v=022';
+import {palette as C,spawn,observations as habitatObservations,wildlife} from './scene-data.js?v=031a';
+import {buildHabitat} from './habitat.js?v=031a';
 import {createHero} from './hero.js?v=023';
-import {walkable,stepPosition,pathTo} from './movement.js?v=022';
-import {buildWildlife} from './wildlife.js?v=031';
+import {walkable,stepPosition,pathTo} from './movement.js?v=031a';
+import {buildWildlife} from './wildlife.js?v=031a';
 const observations=[...habitatObservations,...wildlife];
 export function start(){
  const stage=document.getElementById('stage'),status=document.getElementById('status'),note=document.getElementById('observation');
@@ -23,7 +23,7 @@ export function start(){
  const sightRay=new THREE.Raycaster(),sightTarget=new THREE.Vector3(),sightDir=new THREE.Vector3();
  const foliage=habitat.occluders.map(root=>{const mats=[];root.traverse(obj=>{if(obj.isMesh){const copy=m=>{const c=m.clone();mats.push(c);return c;};obj.material=Array.isArray(obj.material)?obj.material.map(copy):copy(obj.material);}});return {root,mats,alpha:1};});
  const observationButtons=observations.map(o=>{const b=document.createElement('button');b.className='sighting';b.textContent='觀察';b.setAttribute('aria-label',o.title);b.hidden=true;document.getElementById('sightings').append(b);b.addEventListener('click',()=>{keys.clear();path=pathTo(pos,{x:o.x,z:o.z});if(Math.hypot(o.x-pos.x,o.z-pos.z)<1.45)showNote(o);});return {o,b};});
- function showNote(o){seen=o.id;document.getElementById('note-title').textContent=o.title;document.getElementById('note-text').textContent=o.text;note.hidden=false;}
+ function showNote(o){seen=o.id;document.getElementById('note-title').textContent=o.title;document.getElementById('note-text').textContent=o.text;const image=document.getElementById('note-image'),name=document.getElementById('note-scientific'),caption=document.getElementById('note-caption');name.textContent=o.scientific||'';name.hidden=!o.scientific;image.hidden=!o.image;caption.hidden=!o.image;if(o.image){image.src=o.image;image.alt=o.title+'（外觀示意圖）';}else{image.removeAttribute('src');image.alt='';}note.hidden=false;}
  function updateSightlines(dt){
   camera.updateMatrixWorld();const blocked=new Set();
   for(const {o,b} of observationButtons){const d=Math.hypot(o.x-pos.x,o.z-pos.z);const target=fauna.target(o);sightTarget.set(target.x,target.y,target.z);if(d<6){sightDir.subVectors(sightTarget,camera.position);const distance=sightDir.length();sightRay.set(camera.position,sightDir.normalize());sightRay.far=Math.max(0,distance-.15);for(const f of foliage){if(sightRay.intersectObject(f.root,true).length)blocked.add(f);}}const p=sightTarget.clone().project(camera);b.hidden=!(d<4.5&&p.z>-1&&p.z<1&&Math.abs(p.x)<.88&&Math.abs(p.y)<.75);if(!b.hidden){b.style.left=((p.x+1)*50)+'%';b.style.top=((1-p.y)*50)+'%';}}
