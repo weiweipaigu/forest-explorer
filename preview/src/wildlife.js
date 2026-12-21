@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import {paperMaterial} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {wildlife,groundHeight} from './scene-data.js?v=036b';
-import {buildSpeciesModel} from './species-models.js?v=036b';
-import {wildlifePose} from './wildlife-behavior.js?v=032';
+import {wildlife,groundHeight} from './scene-data.js?v=037';
+import {buildSpeciesModel} from './species-models.js?v=037';
+import {wildlifePose} from './wildlife-behavior.js?v=037';
 export function buildWildlife(scene,paper){
  const mats=new Map();
  const mat=c=>{if(!mats.has(c))mats.set(c,paperMaterial({color:c,map:paper.map,normalMap:paper.normalMap,normalScale:.15}));return mats.get(c);};
@@ -34,9 +34,9 @@ export function buildWildlife(scene,paper){
  for(const s of [-1,1]){piece(model,'#533b2f',s*.15,.70,.40,.085,.105,.06);piece(model,'#241f1b',s*.14,.59,.60,.035,.035,.022,ball);for(const z of [-.30,.29]){const leg=new THREE.Group();leg.position.set(s*.16,.25,z);model.add(leg);rod(leg,[0,0,0],[s*.035,-.19,.035],.058,'#5a4030');piece(leg,'#4e362b',s*.035,-.20,.08,.075,.05,.12,ball);legs.push(leg);}}
  rod(model,[0,.30,-.43],[0,.42,-.93],.10,'#594030');rod(model,[0,.42,-.93],[.12,.32,-1.23],.072,'#594030');
  }else if(buildSpeciesModel(o.kind,model,{piece,rod,ball,THREE})){
- const y=o.target.y, support=new THREE.Group();root.add(support);
+ const y=o.target.y, support=new THREE.Group();root.add(support);model.traverse(part=>{if(part.name.startsWith('wing:'))wings.push({pivot:part,s:Number(part.name.split(':')[1])});});
  if(['barbet','moth','rhinoceros','damselfly','ratsnake'].includes(o.kind)){rod(support,[-.85,-.10,0],[.85,-.10,0],.09,'#796047');rod(support,[-.72,-.10,0],[-.83,-y,0],.085,'#796047');}
- if(o.kind==='treefrog'){piece(support,'#628a4f',0,-.05,0,.57,.04,.62,oval);rod(support,[0,-.06,0],[0,-y,0],.045,'#64834c');}
+ if(o.kind==='treefrog'){rod(support,[-.65,-.08,0],[.65,-.08,0],.075,'#79583e');piece(support,'#628a4f',.22,-.04,0,.42,.035,.28,oval);}
  if(o.kind==='spider'){model.rotation.x=Math.PI/2;const lineMat=new THREE.LineBasicMaterial({color:0xc8c5a0,transparent:true,opacity:.62});const vertices=[];for(let i=0;i<12;i++){const a=i*Math.PI/6;vertices.push(0,0,0,Math.cos(a)*.92,Math.sin(a)*.92,0);for(let j=1;j<=4;j++){const r=j*.21,b=a+Math.PI/6;vertices.push(Math.cos(a)*r,Math.sin(a)*r,0,Math.cos(b)*r,Math.sin(b)*r,0);}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));support.add(new THREE.LineSegments(geo,lineMat));rod(support,[-.96,.93,0],[-.96,-y,0],.045,'#796047');rod(support,[.96,.93,0],[.96,-y,0],.045,'#796047');}
  if(o.kind==='bat'){rod(support,[-.60,.47,0],[.60,.47,0],.09,'#796047');rod(support,[-.60,.47,0],[-.70,-y,0],.09,'#796047');}
  
@@ -46,5 +46,5 @@ export function buildWildlife(scene,paper){
  for(const s of [-1,1])rod(model,[s*.02,0,.19],[s*.10,.04,.30],.012,'#26312a');
  }
  return {o,root,model,wings,legs};});
- return {update(t,pos){for(const a of actors){const d=Math.hypot(pos.x-a.o.x,pos.z-a.o.z),p=wildlifePose(a.o.kind,t,d);a.model.position.set(p.x,p.y+groundHeight(a.o.target.x+p.x,a.o.target.z+p.z)-groundHeight(a.o.target.x,a.o.target.z),p.z);a.model.rotation.y=p.turn;a.model.rotation.z=p.sway; if(a.o.kind==='spider'){a.model.rotation.y=0;a.model.rotation.z=0;}for(const {pivot,s} of a.wings)pivot.rotation.z=s*p.wing;for(let i=0;i<a.legs.length;i++)a.legs[i].rotation.y=Math.sin(t*10+i*Math.PI*.5)*.22;}},target(o){const a=actors.find(a=>a.o.id===o.id);if(!a)return o.target;return {x:a.root.position.x+a.model.position.x,y:a.root.position.y+a.model.position.y+({muntjac:.65,pheasant:.45,barbet:.40,bat:0,spider:0}[o.kind]??.12),z:a.root.position.z+a.model.position.z};}};
+ return {update(t,pos){for(const a of actors){const d=Math.hypot(pos.x-a.o.x,pos.z-a.o.z),p=wildlifePose(a.o.kind,t,d);a.model.position.set(p.x,p.y+(a.o.target.y===0?groundHeight(a.o.target.x+p.x,a.o.target.z+p.z)-groundHeight(a.o.target.x,a.o.target.z):0),p.z);a.model.rotation.y=p.turn;a.model.rotation.z=p.sway;if(['treefrog','bat','muntjac','pheasant'].includes(a.o.kind))a.model.scale.y=1+.035*Math.sin(t*3); if(a.o.kind==='spider'){a.model.rotation.y=0;a.model.rotation.z=0;}for(const {pivot,s} of a.wings)pivot.rotation.z=s*p.wing;for(let i=0;i<a.legs.length;i++)a.legs[i].rotation.y=Math.sin(t*10+i*Math.PI*.5)*.22;}},target(o){const a=actors.find(a=>a.o.id===o.id);if(!a)return o.target;return {x:a.root.position.x+a.model.position.x,y:a.root.position.y+a.model.position.y+({muntjac:.65,pheasant:.45,barbet:.40,bat:0,spider:0}[o.kind]??.12),z:a.root.position.z+a.model.position.z};}};
 }

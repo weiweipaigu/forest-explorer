@@ -3,7 +3,7 @@ export function buildSpeciesModel(id,g,{piece,rod,ball,THREE}){
  const p=(c,x,y,z,a,b,d)=>piece(g,c,x,y,z,a,b,d,ball);
  const r=(a,b,w,c)=>rod(g,a,b,w,c);
  const eye=(x,y,z)=>p('#242321',x,y,z,.035,.035,.025);
- const panel=(points,c)=>{const shape=new THREE.Shape();shape.moveTo(...points[0]);for(const v of points.slice(1))shape.lineTo(...v);shape.closePath();const m=new THREE.Mesh(new THREE.ShapeGeometry(shape),piece(new THREE.Group(),c,0,0,0,1,1,1,ball).material.clone());m.material.side=THREE.DoubleSide;m.rotation.x=-Math.PI/2;g.add(m);return m;};
+ const panel=(points,c,parent=g)=>{const shape=new THREE.Shape();shape.moveTo(...points[0]);for(const v of points.slice(1))shape.lineTo(...v);shape.closePath();const m=new THREE.Mesh(new THREE.ShapeGeometry(shape),piece(new THREE.Group(),c,0,0,0,1,1,1,ball).material.clone());m.material.side=THREE.DoubleSide;m.rotation.x=-Math.PI/2;parent.add(m);return m;};
  const sides=[-1,1];
  switch(id){
  case 'spider':
@@ -34,8 +34,17 @@ export function buildSpeciesModel(id,g,{piece,rod,ball,THREE}){
  p('#244d65',0,.04,.05,.06,.06,.22);r([0,.04,.08],[0,.04,-.67],.035,'#254c65');p('#1c3947',0,.055,.29,.09,.08,.08);
  for(const s of sides){eye(s*.07,.075,.32);for(const z of [-.03,.10]){const m=panel([[0,z],[s*.23,z-.07],[s*.70,z-.02],[s*.79,z+.06],[s*.32,z+.12]],'#345e70');m.position.y=.015;r([0,.02,-z],[s*.73,.02,-z-.05],.009,'#7892a0');}for(let i=0;i<3;i++)r([s*.03,0,.15-i*.08],[s*.15,-.06,.24-i*.10],.01,'#253c43');}break;
  case 'moth':
- p('#a0bd78',0,.045,0,.07,.07,.30);
- for(const s of sides){panel([[0,.16],[s*.62,.37],[s*.81,.18],[s*.63,-.10],[s*.39,-.19],[s*.32,-.48],[s*.24,-.83],[s*.16,-.43],[0,-.18]],'#a6c98c');p('#d8d8a5',s*.40,.025,.07,.085,.022,.075);p('#9e6269',s*.40,.048,.07,.035,.012,.035);r([s*.02,.05,.23],[s*.18,.06,.40],.018,'#b59b6e');}break;
+ p('#8e7960',0,.06,0,.10,.09,.34);
+ for(const s of sides){
+  const pivot=new THREE.Group();pivot.name='wing:'+s;g.add(pivot);
+  const fore=[[0,.19],[s*.42,.38],[s*.78,.42],[s*.86,.30],[s*.75,.08],[s*.55,-.13],[s*.12,-.18],[0,-.05]];
+  const hind=[[0,.02],[s*.47,.03],[s*.64,-.14],[s*.59,-.36],[s*.38,-.48],[s*.14,-.42],[0,-.22]];
+  panel(fore.map(([x,z])=>[x,-z]),'#9a8875',pivot);const rear=panel(hind.map(([x,z])=>[x,-z]),'#927c63',pivot);rear.position.y=-.012;
+  const spot=(x,z,radius)=>{for(const [color,r,y] of [['#443a37',radius,.022],['#c4b38e',radius*.81,.029],['#788575',radius*.62,.036],['#302f2b',radius*.26,.043]])piece(pivot,color,s*x,y,z,r,.009,r*.83,ball);};
+  spot(.46,.17,.109);spot(.36,-.24,.138);
+  for(const [z,offset] of [[.02,0],[-.36,-.05]])for(let j=0;j<6;j++){const x=.18+j*.075+offset,zz=z+.026*Math.sin(j*2);rod(pivot,[s*x,.016,zz],[s*(x+.075),.016,z+.026*Math.sin((j+1)*2)],.012,'#5f5149');}
+  rod(g,[s*.025,.07,.28],[s*.16,.08,.43],.016,'#a08b68');
+ }break;
  case 'barbet':
  p('#69944c',0,.31,0,.23,.28,.34);p('#84a653',0,.57,.18,.20,.21,.20);p('#d5a13d',0,.72,.31,.12,.06,.075);p('#c65032',0,.43,.34,.13,.065,.055);p('#354f70',0,.59,.34,.16,.10,.06);for(const s of sides)p('#e3a848',s*.12,.54,.33,.06,.055,.05);
  for(const s of sides){p('#4d783d',s*.20,.30,-.02,.08,.20,.24);eye(s*.15,.63,.29);r([s*.09,.14,0],[s*.10,-.03,.07],.022,'#77755b');}r([0,.57,.33],[0,.58,.54],.055,'#34332d');p('#507c43',0,.24,-.38,.12,.07,.24);break;
