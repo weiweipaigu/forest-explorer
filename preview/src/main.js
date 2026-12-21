@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {paperTextures,paperLights} from '../vendor/papercraft/lib/paperkit-3d.js';
 import {palette as C,spawn,observations} from './scene-data.js?v=022';
 import {buildHabitat} from './habitat.js?v=022';
-import {createHero} from './hero.js?v=022';
+import {createHero} from './hero.js?v=0221';
 import {walkable,stepPosition,pathTo} from './movement.js?v=022';
 export function start(){
  const stage=document.getElementById('stage'),status=document.getElementById('status'),note=document.getElementById('observation');
