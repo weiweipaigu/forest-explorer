@@ -7,6 +7,12 @@ export function wildlifePose(kind,t,distance){
  if(kind==='butterfly'){const a=t*(near?1.8:1.1);return {x:Math.cos(a)*.60,y:.16*Math.sin(a*2),z:Math.sin(a)*.45,turn:-a,wing:.24+.85*Math.abs(Math.sin(t*15)),sway:0};}
  if(kind==='beetle'){const a=t*.7;return {x:Math.sin(a)*.31,y:0,z:Math.cos(a)*.19,turn:a+Math.PI/2,wing:0,sway:0};}
  const wave=(rate)=>Math.sin(t*rate), hop=(period,duration,height)=>{const p=t%period;return p<duration?Math.sin(p/duration*Math.PI)*height:0;};
+ if(kind==='bluebottle'){const a=t*1.4;return {x:.63*Math.cos(a),y:.11+.16*wave(3.1),z:.48*Math.sin(a),turn:Math.atan2(-.63*Math.sin(a),.48*Math.cos(a)),wing:0,sway:.16*wave(1.4)};}
+ if(kind==='grasshopper'){const jump=hop(3.8,.62,.34);return {x:.14*wave(1.65),y:jump,z:.23*wave(1.65),turn:.25+.34*wave(.82),wing:0,sway:.08*wave(1.65)};}
+ if(kind==='stag'){const a=t*.56;return {x:.32*Math.sin(a),y:0,z:.24*Math.cos(a),turn:Math.atan2(.32*Math.cos(a),-.24*Math.sin(a)),wing:0,sway:.02*wave(4)};}
+ if(kind==='watersnake'){const a=t*.63;return {x:.26*Math.sin(a),y:.012,z:.55*Math.sin(a*.5),turn:.78+wave(.9)*.35,wing:0,sway:0};}
+ if(kind==='bitterling'){const a=t*1.05;return {x:.15*Math.sin(a),y:.014*wave(2),z:.42*Math.cos(a),turn:Math.atan2(.15*Math.cos(a),-.42*Math.sin(a)),wing:0,sway:.04*wave(2)};}
+ if(kind==='squirrel'){const a=t*.72;return {x:.46*Math.sin(a),y:hop(1.6,.26,.12),z:.29*Math.cos(a),turn:Math.atan2(.46*Math.cos(a),-.29*Math.sin(a)),wing:0,sway:.11*wave(2.4)};}
  if(kind==='muntjac'||kind==='pheasant'){const a=t*(kind==='muntjac'?.42:.62),rx=kind==='muntjac'?.65:.48,rz=.38;return {x:rx*Math.sin(a),y:hop(1.1,.55,.045),z:rz*Math.cos(a),turn:Math.atan2(rx*Math.cos(a),-rz*Math.sin(a)),wing:0,sway:wave(3)*.035};}
  if(kind==='barbet')return {x:.22*wave(.7),y:hop(4,.45,.13),z:0,turn:Math.PI/2+wave(.9)*.30,wing:0,sway:wave(2)*.06};
  if(kind==='treefrog')return {x:.09*wave(.85),y:hop(6,.55,.09),z:0,turn:wave(.65)*.24,wing:0,sway:wave(2.4)*.065};

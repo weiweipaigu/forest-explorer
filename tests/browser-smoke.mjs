@@ -15,21 +15,73 @@ const profile=await mkdtemp(resolve(tmpdir(),'forest-chrome-'));
 const chrome=spawn(process.env.CHROME_BIN||'google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let ws;
+let chromeLog='';chrome.stderr.on('data',b=>{chromeLog=(chromeLog+b).slice(-5000);});
+chrome.on('error',e=>{chromeLog+=e.message;});
 try{
- let debugPort;for(let i=0;i<100;i++){try{debugPort=Number((await readFile(resolve(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]);if(debugPort)break;}catch{}await sleep(100);}assert.ok(debugPort,'Chrome debugger startup');
+ let debugPort;for(let i=0;i<250&&chrome.exitCode===null;i++){try{debugPort=Number((await readFile(resolve(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]);if(debugPort)break;}catch{}await sleep(100);}assert.ok(debugPort,'Chrome debugger startup: '+chromeLog);
  const pages=await (await fetch('http://127.0.0.1:'+debugPort+'/json/list')).json();
  ws=new WebSocket(pages.find(p=>p.type==='page').webSocketDebuggerUrl);await new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',j,{once:true});});
  let seq=0;const waiting=new Map(),errors=[];ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id){const q=waiting.get(m.id);if(q){waiting.delete(m.id);m.error?q.reject(Error(JSON.stringify(m.error))):q.resolve(m.result);}}else if(m.method==='Runtime.exceptionThrown'){errors.push(m.params.exceptionDetails.text+' '+(m.params.exceptionDetails.exception?.description||''));}});
  const call=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;waiting.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
  await call('Runtime.enable');await call('Page.enable');
+ await call('Page.addScriptToEvaluateOnNewDocument',{source:`{
+  const AC=window.AudioContext;
+  window.qaAudio=[];
+  if(AC)window.AudioContext=new Proxy(AC,{construct(target,args){
+   const context=new target(...args), realGain=context.createGain.bind(context);
+   const observation={context,master:null};window.qaAudio.push(observation);
+   context.createGain=()=>{const node=realGain();if(!observation.master)observation.master=node;return node;};
+   return context;
+  }});
+ }`});
  const evalJS=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;};
  const capture=async name=>{const r=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});await writeFile(resolve(out,name+'.png'),Buffer.from(r.data,'base64'));};
  const base='http://127.0.0.1:'+server.address().port+'/';
  for(const [label,width,height,mobile] of [['desktop',1280,800,false],['mobile',390,844,true]]){
   await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
+  await call('Emulation.setTouchEmulationEnabled',{enabled:mobile});
   await call('Page.navigate',{url:base+'?qa='+label});
-  let status;for(let i=0;i<100;i++){await sleep(300);status=await evalJS("({stage:window.forestStage,status:document.getElementById('status')?.textContent,canvas:!!document.querySelector('#stage canvas'),hidden:document.getElementById('fallback')?.hidden})").catch(()=>null);if(status?.stage==='渲染完成'&&status.hidden)break;if(status?.status?.includes('Forest 0.3.8｜'))break;}
+  let status;for(let i=0;i<100;i++){await sleep(300);status=await evalJS("({stage:window.forestStage,status:document.getElementById('status')?.textContent,canvas:!!document.querySelector('#stage canvas'),hidden:document.getElementById('fallback')?.hidden})").catch(()=>null);if(status?.stage==='渲染完成'&&status.hidden)break;if(status?.status?.includes('Forest 0.3.9｜'))break;}
   console.log(label,JSON.stringify(status));await capture(label+'-initial');assert.equal(status?.stage,'渲染完成',JSON.stringify(status));assert.ok(status.canvas&&status.hidden);
+  const ui=await evalJS("(()=>{const css=id=>getComputedStyle(document.getElementById(id)).display;return {credits:css('header-credits'),volume:css('desktop-audio'),sound:document.querySelector('#audio-toggle').getAttribute('aria-pressed'),contexts:window.qaAudio.length};})()");
+  assert.equal(ui.credits==='none',mobile,'hide copyright row on mobile only');
+  assert.equal(ui.volume==='none',mobile,'hide software volume on mobile only');
+  assert.equal(ui.sound,'true','sound defaults to on');
+  assert.equal(ui.contexts,0,'no playback before a trusted user gesture');
+  async function press(id){
+   const {x,y}=await evalJS(`(()=>{const r=document.getElementById('${id}').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);
+   if(mobile){
+    await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   }else{
+    await call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});
+    await call('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});
+   }
+  }
+  // Even if a hidden desktop slider was changed earlier, mobile gain uses the fixed mix.
+  await evalJS("document.querySelector('#audio-volume').value='23'");
+  await press('turn');
+  let sound;for(let i=0;i<40;i++){await sleep(100);sound=await evalJS("({running:window.qaAudio[0]?.context.state,count:window.qaAudio.length,gain:window.qaAudio[0]?.master?.gain.value})");if(sound.running==='running'&&Math.abs(sound.gain-(mobile?.55:.23))<.025)break;}
+  assert.equal(sound.running,'running','audio unlocks on first tap/click');
+  assert.equal(sound.count,1,'only one audio context');
+  assert.ok(Math.abs(sound.gain-(mobile?.55:.23))<.025,'mobile uses fixed game mix, desktop uses slider');
+  await press('audio-toggle');
+  assert.equal(await evalJS("document.querySelector('#audio-toggle').getAttribute('aria-pressed')"),'false','explicit mute');
+  await press('turn');
+  await sleep(350);
+  assert.ok(await evalJS("window.qaAudio[0].master.gain.value < .02"),'gameplay taps do not override mute');
+  await press('audio-toggle');
+  assert.equal(await evalJS("document.querySelector('#audio-toggle').getAttribute('aria-pressed')"),'true','manual unmute');
+  await evalJS("document.querySelector('#reset').click()");
+  if(mobile){
+   await call('Emulation.setDeviceMetricsOverride',{width:320,height:640,deviceScaleFactor:1,mobile:true});
+   await sleep(250);
+   const fit=await evalJS("(()=>{const a=document.querySelector('aside').getBoundingClientRect(),buttons=[...document.querySelectorAll('#controls button')].map(b=>b.getBoundingClientRect());return a.right<=innerWidth&&buttons.every(r=>r.width>=44&&r.height>=44&&r.top===buttons[0].top);})()");
+   assert.ok(fit,'320px phone: four single-row touch controls and no overflow');
+   await capture('mobile-320-compact');
+   await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+   await sleep(250);
+  }
   const photos=await evalJS("(async()=>{const {species}=await import('./src/species-data.js?v=038');const entries=Object.values(species).filter(s=>s.photo);const result=await Promise.all(entries.map(s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth>0);i.onerror=()=>r(false);i.src=s.photo;})));return {count:entries.length,ok:result.filter(Boolean).length};})()");
   assert.deepEqual(photos,{count:25,ok:25});
   assert.match(await evalJS("document.getElementById('species-count').textContent"),/0 \/ 25/);
@@ -58,10 +110,10 @@ try{
   assert.equal(await evalJS("document.querySelector('#map-panel').hidden && document.activeElement.id === 'map-toggle'"),true,'Escape closes and restores focus');
   const turn=await evalJS("document.getElementById('turn').click();document.getElementById('reset').click();document.getElementById('status').textContent");console.log(label,'controls',turn);
  }
- await call('Emulation.setDeviceMetricsOverride',{width:1600,height:1050,deviceScaleFactor:1,mobile:false});await call('Page.navigate',{url:base+'__qa_models'});await sleep(400);const atlas=await evalJS('('+renderModelAtlas.toString()+')()');assert.equal(atlas.length,17);console.log('Model atlas',JSON.stringify(atlas));const metrics=await call('Page.getLayoutMetrics');const size=metrics.cssContentSize;const sheet=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:size.width,height:size.height,scale:1}});await writeFile(resolve(out,'model-atlas.png'),Buffer.from(sheet.data,'base64'));
+ await call('Emulation.setDeviceMetricsOverride',{width:1600,height:1050,deviceScaleFactor:1,mobile:false});await call('Page.navigate',{url:base+'__qa_models'});await sleep(400);const atlas=await evalJS('('+renderModelAtlas.toString()+')()');assert.equal(atlas.length,25);console.log('Model atlas',JSON.stringify(atlas));const metrics=await call('Page.getLayoutMetrics');const size=metrics.cssContentSize;const sheet=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:size.width,height:size.height,scale:1}});await writeFile(resolve(out,'model-atlas.png'),Buffer.from(sheet.data,'base64'));
  await call('Page.navigate',{url:base+'photo-credits.html#beetle'});
  let photoCredits;for(let i=0;i<30;i++){await sleep(100);photoCredits=await evalJS("({count:document.querySelectorAll('#credits li').length,beetle:document.querySelector('#beetle')?.textContent,license:!!document.querySelector('#beetle a[href^=\"https://creativecommons.org/\"]')})").catch(()=>null);if(photoCredits?.count===8)break;}
  assert.equal(photoCredits?.count,8);assert.match(photoCredits.beetle,/館藏標本/);assert.ok(photoCredits.license);
  assert.deepEqual(errors,[],'uncaught browser errors');
- console.log('Browser smoke passed: desktop/mobile WebGL initialization and all 25 decoded photos.');
+ console.log('Browser smoke passed: desktop/mobile WebGL, 25 model renders and photos, minimap, compact controls and first-gesture audio.');
 }finally{ws?.close();chrome.kill();server.close();await sleep(300);await rm(profile,{recursive:true,force:true}).catch(()=>{});}

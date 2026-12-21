@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import {paperTextures,paperLights,fitShadow} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {palette as C,spawn,observations as habitatObservations,wildlife,groundHeight,surfaceHeight,zones} from './scene-data.js?v=038';
-import {buildHabitat} from './habitat.js?v=038';
+import {palette as C,spawn,observations as habitatObservations,wildlife,groundHeight,surfaceHeight,zones} from './scene-data.js?v=039';
+import {buildHabitat} from './habitat.js?v=039';
 import {createHero} from './hero.js?v=023';
-import {walkable,stepPosition,pathTo} from './movement.js?v=038';
-import {buildWildlife} from './wildlife.js?v=038';
-import {createMinimap} from './minimap.js?v=038';
-import {createAudio} from './audio.js?v=038';
+import {walkable,stepPosition,pathTo} from './movement.js?v=039';
+import {buildWildlife} from './wildlife.js?v=039';
+import {createMinimap} from './minimap.js?v=039';
+import {createAudio} from './audio.js?v=039';
 const observations=[...habitatObservations,...wildlife];
 export function start(){
  const stage=document.getElementById('stage'),status=document.getElementById('status'),note=document.getElementById('observation');
@@ -27,7 +27,7 @@ export function start(){
  // Only foreground foliage intersecting the sightline to a nearby observation is faded.
  const sightRay=new THREE.Raycaster(),sightTarget=new THREE.Vector3(),sightDir=new THREE.Vector3();
  const foliage=habitat.occluders.map(root=>{const mats=[];root.traverse(obj=>{if(obj.isMesh){const copy=m=>{const c=m.clone();mats.push(c);return c;};obj.material=Array.isArray(obj.material)?obj.material.map(copy):copy(obj.material);}});return {root,mats,alpha:1};});
- const observationButtons=observations.map(o=>{const b=document.createElement('button');b.className='sighting';b.textContent=o.station?'觀察點':'觀察';b.setAttribute('aria-label',o.title);b.hidden=true;document.getElementById('sightings').append(b);b.addEventListener('click',()=>{keys.clear();path=pathTo(pos,{x:o.x,z:o.z});if(Math.hypot(o.x-pos.x,o.z-pos.z)<1.45)showNote(o);});return {o,b};});
+ const observationButtons=observations.map(o=>{const b=document.createElement('button');b.className='sighting';b.textContent=(o.station||o.trailMarker)?'觀察點':'觀察';b.setAttribute('aria-label',o.title);b.hidden=true;document.getElementById('sightings').append(b);b.addEventListener('click',()=>{keys.clear();path=pathTo(pos,{x:o.x,z:o.z});if(Math.hypot(o.x-pos.x,o.z-pos.z)<1.45)showNote(o);});return {o,b};});
  function showNote(o){
   seen=o.id;if(o.scientific){discovered.add(o.id);updateCount();}
   document.getElementById('note-title').textContent=o.title;
@@ -56,7 +56,7 @@ export function start(){
  }
  function updateSightlines(dt){
   camera.updateMatrixWorld();const blocked=new Set();
-  for(const {o,b} of observationButtons){const d=Math.hypot(o.x-pos.x,o.z-pos.z);const target=o.station?{x:o.x,y:groundHeight(o.x,o.z)+.35,z:o.z}:fauna.target(o);sightTarget.set(target.x,target.y,target.z);if(d<6){sightDir.subVectors(sightTarget,camera.position);const distance=sightDir.length();sightRay.set(camera.position,sightDir.normalize());sightRay.far=Math.max(0,distance-.15);for(const f of foliage){if(f.root.visible&&Math.hypot(f.root.position.x-pos.x,f.root.position.z-pos.z)<32&&sightRay.intersectObject(f.root,true).length)blocked.add(f);}}const p=sightTarget.clone().project(camera);b.hidden=!(d<4.5&&p.z>-1&&p.z<1&&Math.abs(p.x)<.88&&Math.abs(p.y)<.75);if(!b.hidden){b.style.left=((p.x+1)*50)+'%';b.style.top=((1-p.y)*50)+'%';}}
+  for(const {o,b} of observationButtons){const d=Math.hypot(o.x-pos.x,o.z-pos.z);const target=(o.station||o.trailMarker)?{x:o.x,y:groundHeight(o.x,o.z)+.35,z:o.z}:fauna.target(o);sightTarget.set(target.x,target.y,target.z);if(d<6){sightDir.subVectors(sightTarget,camera.position);const distance=sightDir.length();sightRay.set(camera.position,sightDir.normalize());sightRay.far=Math.max(0,distance-.15);for(const f of foliage){if(f.root.visible&&Math.hypot(f.root.position.x-pos.x,f.root.position.z-pos.z)<32&&sightRay.intersectObject(f.root,true).length)blocked.add(f);}}const p=sightTarget.clone().project(camera);b.hidden=!(d<4.5&&p.z>-1&&p.z<1&&Math.abs(p.x)<.88&&Math.abs(p.y)<.75);if(!b.hidden){b.style.left=((p.x+1)*50)+'%';b.style.top=((1-p.y)*50)+'%';}}
   for(const f of foliage){const target=blocked.has(f)?.18:1;f.alpha+=(target-f.alpha)*Math.min(1,dt*12);if(Math.abs(f.alpha-target)<.01)f.alpha=target;for(const m of f.mats){const transparent=f.alpha<.99;if(m.transparent!==transparent){m.transparent=transparent;m.needsUpdate=true;}m.opacity=f.alpha;m.depthWrite=!transparent;}}
  }
  const movementKeys=new Set(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d']);
@@ -73,5 +73,5 @@ export function start(){
  const near=observations.filter(o=>Math.hypot(o.x-pos.x,o.z-pos.z)<1.45).sort((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)-Math.hypot(b.x-pos.x,b.z-pos.z))[0];if(near&&seen!==near.id){showNote(near);}if(!near){seen=null;note.hidden=true;}
  renderer.render(scene,camera);}
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();stopped=true;renderer.setAnimationLoop(null);window.forestFail('WebGL 已中斷，請重新整理。');});
- window.forestStage='繪製 3D 場景';frame(performance.now());window.forestStage='渲染完成';document.getElementById('fallback').hidden=true;status.textContent='點擊地面探索 · WASD / 方向鍵';renderer.setAnimationLoop(frame);
+ window.forestStage='繪製 3D 場景';frame(performance.now());window.forestStage='渲染完成';document.getElementById('fallback').hidden=true;status.textContent=matchMedia('(max-width:600px), (hover:none) and (pointer:coarse)').matches?'點地面移動':'點擊地面探索 · WASD / 方向鍵';renderer.setAnimationLoop(frame);
 }

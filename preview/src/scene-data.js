@@ -1,4 +1,4 @@
-import {modelIds} from './model-ids.js?v=036';
+import {modelIds} from './model-ids.js?v=039';
 import {species} from './species-data.js?v=038';
 export const palette={ground:'#a5ac83',path:'#d8bd90',water:'#609e99',trunk:'#79583e',leaf:['#40664b','#6c8956','#8c9e63']};
 export const spawn={x:0,z:8};
@@ -67,16 +67,16 @@ export const futureSpots=[[-35,-14],[-31,-18],[-24,-38],[-35,-44],[-38,-63],[-28
 
 observations.push({id:'pond',x:33,z:-9.5,target:{x:33,y:.85,z:-11},title:'林間荷花池',text:'池塘與流水溪流是不同的水域環境。荷葉與岸邊植物可提供小動物遮蔽；請留在岸邊仔細觀察。'});
 
- // Additional observation stations; use markers rather than inaccurate reused animal meshes.
+ // Preserve walkable observation approaches independently from the animated subjects.
  const addedStations=[
  ['bluebottle',1,12,2,12,1.1],['grasshopper',-3,10,-3.7,10,.5],
  ['spider',-6,-8,-6,-9,1.5],['moth',-30,-43,-31,-43,1.4],
  ['rhinoceros',-32,-14,-33,-14,.6],['millipede',-37,-3,-37.6,-3,0],
  ['stag',-26,-22,-27,-22,.4],['damselfly',3,-21,4,-21,.8],
- ['watersnake',-3,-56,-3,-56,.35],['bitterling',-1,-67,-1,-67,.35],
+ ['watersnake',-3,-56,2.4,-55.6,0],['bitterling',-1,-67,4.8,-68.8,.19],
  ['ratsnake',-25,-49,-26,-49,.4],['treefrog',-12,-19,-12,-21,2.2],
  ['barbet',-25,-37,-26,-37,2],['pheasant',-35,-60,-36,-60,0],
- ['squirrel',17,-27,18,-27,1.6],['muntjac',-29,-67,-30,-67,0],
+ ['squirrel',17,-27,18.1,-28.0,0],['muntjac',-29,-67,-30,-67,0],
  ['bat',34,-46,34,-48,2]
  ];
  const safeStation=(x,z)=>{
@@ -87,5 +87,10 @@ observations.push({id:'pond',x:33,z:-9.5,target:{x:33,y:.85,z:-11},title:'林間
   for(let r=0;r<=6;r+=.5)for(let i=0;i<16;i++){const a=Math.round((x+r*Math.cos(i*Math.PI/8))*2)/2,b=Math.round((z+r*Math.sin(i*Math.PI/8))*2)/2;if(clear(a,b)&&[...observations,...wildlife].every(o=>Math.hypot(a-o.x,b-o.z)>=2.9))return {x:a,z:b};}
   throw new Error('找不到可行走觀察點');
  };
- for(const [id,x,z,tx,tz,y] of addedStations){const p=safeStation(x,z);if(modelIds.includes(id)){wildlife.push({id,kind:id,...p,target:{x:tx,y,z:tz},...species[id]});}else{observations.push({id,...p,target:{x:['watersnake','bitterling'].includes(id)?p.x:tx,y:groundHeight(['watersnake','bitterling'].includes(id)?p.x:tx,['watersnake','bitterling'].includes(id)?p.z:tz)+y,z:['watersnake','bitterling'].includes(id)?p.z:tz},...species[id],station:true});}}
+ for(const [id,x,z,tx,tz,y] of addedStations){
+  const p=safeStation(x,z);
+  const trailMarker=id==='watersnake'||id==='bitterling';
+  if(modelIds.includes(id))wildlife.push({id,kind:id,...p,target:{x:tx,y,z:tz},trailMarker,...species[id]});
+  else observations.push({id,...p,target:{x:tx,y:groundHeight(tx,tz)+y,z:tz},...species[id],station:true});
+ }
  for(const id of ['wood','inkcap']){const o=observations.find(o=>o.id===id);Object.assign(o,species[id]);}

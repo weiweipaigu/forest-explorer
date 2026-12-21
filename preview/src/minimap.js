@@ -1,4 +1,4 @@
-import {approachTrails,bounds,entrancePath,landmarks,spawn,stream,trails,trees} from './scene-data.js?v=038';
+import {approachTrails,bounds,entrancePath,landmarks,spawn,stream,trails,trees} from './scene-data.js?v=039';
 
 const NS='http://www.w3.org/2000/svg';
 
