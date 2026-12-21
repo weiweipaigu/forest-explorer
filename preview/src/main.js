@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {paperTextures,paperLights} from '../vendor/papercraft/lib/paperkit-3d.js';
 import {palette as C,spawn,observations} from './scene-data.js?v=022';
 import {buildHabitat} from './habitat.js?v=022';
-import {createHero} from './hero.js?v=0221';
+import {createHero} from './hero.js?v=0222';
 import {walkable,stepPosition,pathTo} from './movement.js?v=022';
 export function start(){
  const stage=document.getElementById('stage'),status=document.getElementById('status'),note=document.getElementById('observation');
@@ -36,7 +36,7 @@ export function start(){
  stage.append(renderer.domElement);resize();addEventListener('resize',resize);
  function frame(now){if(stopped)return;const dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;if(document.hidden)return;time+=dt;let dx=0,dz=0;const forward=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0),right=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0);
  if(forward||right){dx=-Math.sin(angle)*forward+Math.cos(angle)*right;dz=-Math.cos(angle)*forward-Math.sin(angle)*right;const n=Math.hypot(dx,dz);dx=dx/n*3.2*dt;dz=dz/n*3.2*dt;}else if(path.length){const p=path[0],x=p.x-pos.x,z=p.z-pos.z,d=Math.hypot(x,z);if(d<.08){path.shift();if(!path.length)marker.visible=false;}else{const step=Math.min(d,3.2*dt);dx=x/d*step;dz=z/d*step;}}
- const next=stepPosition(pos,dx,dz),mx=next.x-pos.x,mz=next.z-pos.z,moving=Math.hypot(mx,mz)>.0001;if(path.length&&!moving&&(Math.abs(dx)+Math.abs(dz)>.001)){path=[];marker.visible=false;}pos=next;hero.group.position.set(pos.x,0,pos.z);hero.update(time,moving,mx,mz);follow.lerp(new THREE.Vector3(pos.x,1,pos.z),1-Math.exp(-6*dt));view();habitat.update(time);updateSightlines(dt);
+ const next=stepPosition(pos,dx,dz),mx=next.x-pos.x,mz=next.z-pos.z,moving=Math.hypot(mx,mz)>.0001;if(path.length&&!moving&&(Math.abs(dx)+Math.abs(dz)>.001)){path=[];marker.visible=false;}pos=next;hero.group.position.set(pos.x,0,pos.z);hero.update(time,moving,mx,mz,angle);follow.lerp(new THREE.Vector3(pos.x,1,pos.z),1-Math.exp(-6*dt));view();habitat.update(time);updateSightlines(dt);
  const near=observations.find(o=>Math.hypot(o.x-pos.x,o.z-pos.z)<1.45);if(near&&seen!==near.id){showNote(near);}if(!near){seen=null;note.hidden=true;}
  renderer.render(scene,camera);}
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();stopped=true;renderer.setAnimationLoop(null);window.forestFail('WebGL 已中斷，請重新整理。');});
