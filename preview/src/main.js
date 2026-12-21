@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import {paperTextures,paperLights,fitShadow} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {palette as C,spawn,observations as habitatObservations,wildlife,groundHeight,surfaceHeight,zones} from './scene-data.js?v=034';
-import {buildHabitat} from './habitat.js?v=034';
+import {palette as C,spawn,observations as habitatObservations,wildlife,groundHeight,surfaceHeight,zones} from './scene-data.js?v=035';
+import {buildHabitat} from './habitat.js?v=035';
 import {createHero} from './hero.js?v=023';
-import {walkable,stepPosition,pathTo} from './movement.js?v=034';
-import {buildWildlife} from './wildlife.js?v=034';
-import {createAudio} from './audio.js?v=034';
+import {walkable,stepPosition,pathTo} from './movement.js?v=035';
+import {buildWildlife} from './wildlife.js?v=035';
+import {createAudio} from './audio.js?v=035';
 const observations=[...habitatObservations,...wildlife];
 export function start(){
  const stage=document.getElementById('stage'),status=document.getElementById('status'),note=document.getElementById('observation');
@@ -15,6 +15,7 @@ export function start(){
  window.forestStage='生成森林微棲地';const habitat=buildHabitat(scene,paper);
  window.forestStage='生成主人翁';const hero=createHero(paper);scene.add(hero.group);
  window.forestStage='生成森林生物';const fauna=buildWildlife(scene,paper);const audio=createAudio(document.getElementById('audio-toggle'),document.getElementById('audio-volume'));
+ const discovered=new Set();const count=document.getElementById('species-count');const total=observations.filter(o=>o.scientific).length;function updateCount(){count.textContent=discovered.size+' / '+total+' 種已發現';}updateCount();
  let pos={...spawn},path=[],keys=new Set(),angle=.35,follow=new THREE.Vector3(pos.x,1,pos.z),last=performance.now(),time=0,seen=null,stopped=false;
  const offset=new THREE.Vector3(),ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3(),pointer=new THREE.Vector2();
  const marker=new THREE.Mesh(new THREE.RingGeometry(.18,.24,24),new THREE.MeshBasicMaterial({color:0xffefbb,side:THREE.DoubleSide}));marker.rotation.x=-Math.PI/2;marker.visible=false;scene.add(marker);
@@ -23,8 +24,8 @@ export function start(){
  // Only foreground foliage intersecting the sightline to a nearby observation is faded.
  const sightRay=new THREE.Raycaster(),sightTarget=new THREE.Vector3(),sightDir=new THREE.Vector3();
  const foliage=habitat.occluders.map(root=>{const mats=[];root.traverse(obj=>{if(obj.isMesh){const copy=m=>{const c=m.clone();mats.push(c);return c;};obj.material=Array.isArray(obj.material)?obj.material.map(copy):copy(obj.material);}});return {root,mats,alpha:1};});
- const observationButtons=observations.map(o=>{const b=document.createElement('button');b.className='sighting';b.textContent='觀察';b.setAttribute('aria-label',o.title);b.hidden=true;document.getElementById('sightings').append(b);b.addEventListener('click',()=>{keys.clear();path=pathTo(pos,{x:o.x,z:o.z});if(Math.hypot(o.x-pos.x,o.z-pos.z)<1.45)showNote(o);});return {o,b};});
- function showNote(o){seen=o.id;document.getElementById('note-title').textContent=o.title;document.getElementById('note-text').textContent=o.text;const image=document.getElementById('note-image'),name=document.getElementById('note-scientific'),caption=document.getElementById('note-caption');name.textContent=o.scientific||'';name.hidden=!o.scientific;image.hidden=!o.image;caption.hidden=!o.image;if(o.image){image.src=o.image;image.alt=o.title;caption.textContent=o.imageCredit||'外觀示意圖・非生態照片';image.onerror=()=>{image.hidden=true;caption.textContent='圖片暫時無法載入';};}else{image.removeAttribute('src');image.alt='';}note.hidden=false;}
+ const observationButtons=observations.map(o=>{const b=document.createElement('button');b.className='sighting';b.textContent=o.station?'觀察點':'觀察';b.setAttribute('aria-label',o.title);b.hidden=true;document.getElementById('sightings').append(b);b.addEventListener('click',()=>{keys.clear();path=pathTo(pos,{x:o.x,z:o.z});if(Math.hypot(o.x-pos.x,o.z-pos.z)<1.45)showNote(o);});return {o,b};});
+ function showNote(o){seen=o.id;if(o.scientific){discovered.add(o.id);updateCount();}document.getElementById('note-title').textContent=o.title;document.getElementById('note-text').textContent=o.text;const image=document.getElementById('note-image'),name=document.getElementById('note-scientific'),caption=document.getElementById('note-caption');name.textContent=o.scientific||'';name.hidden=!o.scientific;image.hidden=!o.image;caption.hidden=false;if(o.image){image.src=o.image;image.alt=o.title;caption.textContent=o.imageCredit||'外觀示意圖・非生態照片';image.onerror=()=>{image.hidden=true;caption.textContent='圖片暫時無法載入';};}else{image.removeAttribute('src');image.alt='';caption.textContent=o.scientific?'照片待補・先閱讀生態紀錄':'';caption.hidden=!o.scientific;}note.hidden=false;}
  function updateSightlines(dt){
   camera.updateMatrixWorld();const blocked=new Set();
   for(const {o,b} of observationButtons){const d=Math.hypot(o.x-pos.x,o.z-pos.z);const target=fauna.target(o);sightTarget.set(target.x,target.y,target.z);if(d<6){sightDir.subVectors(sightTarget,camera.position);const distance=sightDir.length();sightRay.set(camera.position,sightDir.normalize());sightRay.far=Math.max(0,distance-.15);for(const f of foliage){if(f.root.visible&&Math.hypot(f.root.position.x-pos.x,f.root.position.z-pos.z)<32&&sightRay.intersectObject(f.root,true).length)blocked.add(f);}}const p=sightTarget.clone().project(camera);b.hidden=!(d<4.5&&p.z>-1&&p.z<1&&Math.abs(p.x)<.88&&Math.abs(p.y)<.75);if(!b.hidden){b.style.left=((p.x+1)*50)+'%';b.style.top=((1-p.y)*50)+'%';}}

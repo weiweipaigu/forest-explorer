@@ -18,8 +18,8 @@ export const species = {
   },
   "beetle": {
     "kind": "beetle",
-    "title": "氣步甲",
-    "scientific": "Pheropsophus sp.（暫定原型）",
+    "title": "黃尾放屁蟲",
+    "scientific": "Pheropsophus occipitalis",
     "text": "這類步甲遭遇威脅時，能從腹部末端噴出刺激性分泌物防禦。觀察時不要徒手捕捉。",
     "source": "https://www.7stareco.org.tw/eco/detail-animal.php?id=171",
     "image": "./assets/species/beetle.svg"
@@ -35,3 +35,24 @@ export const species = {
  "bird":{"kind":"bird","title":"台灣紫嘯鶇","scientific":"Myophonus insularis","text":"臺灣特有種，常見於山區溪流附近。深藍紫色羽毛與響亮的鳴聲，是觀察時可以留意的特徵。","image":"https://weiweipaigu.com/assets/02_Wildlife/wildlife-03.webp","imageCredit":"瑋瑋老師的撒野記事錄・既有圖鑑"},
  "marten":{"kind":"marten","title":"黃喉貂","scientific":"Martes flavigula","text":"善於在林地與樹上活動的食肉目哺乳類，具有醒目的黃色喉胸部與長尾。遇見時請保持距離，讓牠自由活動。","image":"https://weiweipaigu.com/assets/02_Wildlife/wildlife-11.webp","imageCredit":"瑋瑋老師的撒野記事錄・既有圖鑑"}
 };
+
+// Forest 0.3.5 provisional educational text; photographs pending verification unless already on HOME.
+species["bluebottle"]={"title":"青帶鳳蝶","scientific":"Graphium sarpedon","text":"常在林緣與花叢活動，雄蝶有時在潮濕地面吸水。"};
+species["grasshopper"]={"title":"台灣大蝗","scientific":"Chondracris rosea","text":"以植物葉片為食，粗壯後腿能協助跳躍逃離危險。"};
+species["spider"]={"title":"大木林蜘蛛","scientific":"Trichonephila pilipes","text":"雌蛛在林間架設大型圓網，利用絲線捕捉飛行昆蟲。"};
+species["moth"]={"title":"大綠目天蠶蛾","scientific":"Actias ningpoana","text":"成蟲具有長尾狀後翅，主要在夜間活動。","image":"https://weiweipaigu.com/assets/02_Wildlife/wildlife-04.webp","imageCredit":"瑋瑋老師的撒野記事錄・既有圖鑑"};
+species["rhinoceros"]={"title":"獨角仙","scientific":"Trypoxylus dichotomus","text":"幼蟲在腐植質中生活，雄成蟲利用頭角與其他雄蟲競爭。"};
+species["millipede"]={"title":"馬陸","scientific":"Diplopoda","text":"多數馬陸取食腐植質，有助於落葉分解。"};
+species["stag"]={"title":"扁鍬形蟲","scientific":"Dorcus titanus","text":"雄蟲的大顎可用於競爭，幼蟲多在腐朽木材中發育。"};
+species["damselfly"]={"title":"中華珈蟌","scientific":"Matrona cyanoptera","text":"幼蟲生活在水中，成蟲常在溪畔植物上停棲。","image":"https://weiweipaigu.com/assets/02_Wildlife/wildlife-01.webp","imageCredit":"瑋瑋老師的撒野記事錄・既有圖鑑"};
+species["watersnake"]={"title":"鉛色水蛇","scientific":"Hypsiscopus plumbea","text":"常在水域附近活動，捕食小魚與兩棲類。"};
+species["bitterling"]={"title":"台灣石鮒","scientific":"Tanakia himantegus","text":"與淡水蚌類有特殊繁殖關係，雌魚可將卵產入蚌體內。"};
+species["ratsnake"]={"title":"台灣黑眉錦蛇","scientific":"Orthriophis taeniurus friesei","text":"善於攀爬，會捕食小型脊椎動物；觀察時應保持距離。"};
+species["treefrog"]={"title":"莫氏樹蛙","scientific":"Zhangixalus moltrechti","text":"趾端吸盤有助於攀附植物，繁殖時可在水域附近製作泡沫卵塊。"};
+species["barbet"]={"title":"五色鳥","scientific":"Psilopogon nuchalis","text":"常在樹冠活動，會取食果實並利用樹洞繁殖。"};
+species["pheasant"]={"title":"藍腹鷴","scientific":"Lophura swinhoii","text":"臺灣特有鳥類，常在森林地面尋找食物。"};
+species["squirrel"]={"title":"赤腹松鼠","scientific":"Callosciurus erythraeus","text":"善於攀樹，取食果實、種子等食物。"};
+species["muntjac"]={"title":"山羌","scientific":"Muntiacus reevesi","text":"在林地活動，警戒時會發出類似犬吠的聲音。"};
+species["bat"]={"title":"台灣大蹄鼻蝠","scientific":"Hipposideros armiger terasensis","text":"利用回聲定位在夜間搜尋昆蟲，白天常在洞穴休息。"};
+species["wood"]={"title":"木耳類","scientific":"Auricularia spp.","text":"常在腐朽木材上生長，協助分解有機物。不可據此判斷食用安全。"};
+species["inkcap"]={"title":"鬼傘類","scientific":"Coprinus s.l.","text":"部分種類成熟後菌傘自溶成墨汁狀液體。不可據此判斷食用安全。"};
