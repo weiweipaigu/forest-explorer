@@ -31,5 +31,7 @@ export const species = {
     "text": "又稱翠鳳蝶。黑色翅膀散布帶金綠色光澤的鱗片，後翅具有尾突，常在闊葉林中活動。",
     "source": "https://biodiv.gov.taipei/page/additional/show.aspx?num=583&page=74",
     "image": "./assets/species/butterfly.svg"
-  }
+  },
+ "bird":{"kind":"bird","title":"台灣紫嘯鶇","scientific":"Myophonus insularis","text":"臺灣特有種，常見於山區溪流附近。深藍紫色羽毛與響亮的鳴聲，是觀察時可以留意的特徵。","image":"https://weiweipaigu.com/assets/02_Wildlife/wildlife-03.webp","imageCredit":"瑋瑋老師的撒野記事錄・既有圖鑑"},
+ "marten":{"kind":"marten","title":"黃喉貂","scientific":"Martes flavigula","text":"善於在林地與樹上活動的食肉目哺乳類，具有醒目的黃色喉胸部與長尾。遇見時請保持距離，讓牠自由活動。","image":"https://weiweipaigu.com/assets/02_Wildlife/wildlife-11.webp","imageCredit":"瑋瑋老師的撒野記事錄・既有圖鑑"}
 };
