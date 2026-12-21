@@ -22,3 +22,8 @@ test('fourth bridge and lotus pond accessible from shore',()=>{assert.equal(stre
 
 import {modelIds} from '../preview/src/model-ids.js';
 test('new models have unique observation IDs and all 25 species remain',()=>{const all=[...observations,...wildlife].filter(o=>o.scientific);assert.equal(all.length,25);assert.equal(new Set(all.map(o=>o.id)).size,25);for(const id of modelIds){assert.ok(wildlife.some(o=>o.id===id&&o.kind===id),id);assert.ok(!observations.some(o=>o.id===id),id);}});
+
+import {readFileSync} from 'node:fs';
+import {species} from '../preview/src/species-data.js';
+test('all seventeen photographs are local valid WebP files and assigned to the correct observation',()=>{const all=[...observations,...wildlife];const expected=['barbet','spider','muntjac','bat','ratsnake','millipede','inkcap','treefrog','frog','butterfly','rhinoceros','pheasant','stick','bird','marten','moth','damselfly'];assert.equal(Object.values(species).filter(s=>s.photo).length,17);for(const id of expected){const s=species[id];assert.equal(s.photo,'./assets/species/'+id+'.webp');const bytes=readFileSync(new URL('../preview/'+s.photo.slice(2),import.meta.url));assert.equal(bytes.subarray(0,4).toString(),'RIFF',id);assert.equal(bytes.subarray(8,12).toString(),'WEBP',id);assert.equal(all.find(o=>o.id===id).photo,s.photo,id);}});
+test('new observation approaches do not coincide with other observations',()=>{const all=[...observations,...wildlife];for(const id of modelIds){const a=all.find(o=>o.id===id);for(const b of all)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=2.9,id+' / '+b.id);}});
