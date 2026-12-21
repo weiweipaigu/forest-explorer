@@ -1,2 +1,2 @@
-# Forest Explorer
-獨立開發預覽 repository。正式網站尚未整合。
+# 撒野森林探索 — Forest 0.1
+Independent technical preview. No production integration. Open preview/ via HTTP (python -m http.server 8000, then /preview/). GitHub Pages: select Deploy from a branch / main / root after merging the preview PR; open /preview/ on the assigned Pages URL. No custom domain yet. Public preview is noindex, not private. Runtime uses pinned Papercraft d47993ebd53cb26e9ea9ad8af4a145ef8bfe033b MIT libraries and upstream template Three.js 0.187.0 via jsDelivr (network required, not a paid API). Three.js MIT license: https://github.com/mrdoob/three.js/blob/r187/LICENSE. No npx or upstream Python scripts executed. Scoped skill in .agents/skills/forest-papercraft; original reference retained, full upstream gallery/tools not installed. Renderer study only; walking and species events in 0.2. Validate desktop/mobile visuals, WebGL errors and rotation before approval. No browser test performed yet.
