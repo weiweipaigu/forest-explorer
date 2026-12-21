@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import {paperTextures,paperLights,fitShadow} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {palette as C,spawn,observations as habitatObservations,wildlife,groundHeight,surfaceHeight,zones} from './scene-data.js?v=037';
-import {buildHabitat} from './habitat.js?v=037';
+import {palette as C,spawn,observations as habitatObservations,wildlife,groundHeight,surfaceHeight,zones} from './scene-data.js?v=038';
+import {buildHabitat} from './habitat.js?v=038';
 import {createHero} from './hero.js?v=023';
-import {walkable,stepPosition,pathTo} from './movement.js?v=037';
-import {buildWildlife} from './wildlife.js?v=037';
-import {createAudio} from './audio.js?v=037';
+import {walkable,stepPosition,pathTo} from './movement.js?v=038';
+import {buildWildlife} from './wildlife.js?v=038';
+import {createMinimap} from './minimap.js?v=038';
+import {createAudio} from './audio.js?v=038';
 const observations=[...habitatObservations,...wildlife];
 export function start(){
  const stage=document.getElementById('stage'),status=document.getElementById('status'),note=document.getElementById('observation');
@@ -18,6 +19,7 @@ export function start(){
  window.forestStage='生成森林生物';const fauna=buildWildlife(scene,paper);const audio=createAudio(document.getElementById('audio-toggle'),document.getElementById('audio-volume'));
  const discovered=new Set();const count=document.getElementById('species-count');const total=observations.filter(o=>o.scientific).length;function updateCount(){count.textContent=discovered.size+' / '+total+' 種已發現';}updateCount();
  let pos={...spawn},path=[],keys=new Set(),angle=.35,follow=new THREE.Vector3(pos.x,1,pos.z),last=performance.now(),time=0,seen=null,stopped=false;
+ const minimap=createMinimap();
  const offset=new THREE.Vector3(),ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3(),pointer=new THREE.Vector2();
  const marker=new THREE.Mesh(new THREE.RingGeometry(.18,.24,24),new THREE.MeshBasicMaterial({color:0xffefbb,side:THREE.DoubleSide}));marker.rotation.x=-Math.PI/2;marker.visible=false;scene.add(marker);
  function view(){const dist=camera.aspect<1?15:18;offset.set(Math.sin(angle)*dist,dist*.95,Math.cos(angle)*dist);camera.position.copy(follow).add(offset);camera.lookAt(follow);}
@@ -26,7 +28,32 @@ export function start(){
  const sightRay=new THREE.Raycaster(),sightTarget=new THREE.Vector3(),sightDir=new THREE.Vector3();
  const foliage=habitat.occluders.map(root=>{const mats=[];root.traverse(obj=>{if(obj.isMesh){const copy=m=>{const c=m.clone();mats.push(c);return c;};obj.material=Array.isArray(obj.material)?obj.material.map(copy):copy(obj.material);}});return {root,mats,alpha:1};});
  const observationButtons=observations.map(o=>{const b=document.createElement('button');b.className='sighting';b.textContent=o.station?'觀察點':'觀察';b.setAttribute('aria-label',o.title);b.hidden=true;document.getElementById('sightings').append(b);b.addEventListener('click',()=>{keys.clear();path=pathTo(pos,{x:o.x,z:o.z});if(Math.hypot(o.x-pos.x,o.z-pos.z)<1.45)showNote(o);});return {o,b};});
- function showNote(o){seen=o.id;if(o.scientific){discovered.add(o.id);updateCount();}document.getElementById('note-title').textContent=o.title;document.getElementById('note-text').textContent=o.text;const image=document.getElementById('note-image'),name=document.getElementById('note-scientific'),caption=document.getElementById('note-caption');name.textContent=o.scientific||'';name.hidden=!o.scientific;image.onerror=null;image.onload=null;image.hidden=true;caption.hidden=false;caption.textContent='載入照片…';image.alt=o.title;const fallback=()=>{image.onerror=()=>{image.hidden=true;caption.textContent='圖片暫時無法載入';};image.onload=()=>{image.hidden=false;};if(o.image){image.src=o.image;caption.textContent=o.imageCredit||'外觀示意圖・非生態照片';}else{image.removeAttribute('src');caption.textContent=o.scientific?'照片待補・先閱讀生態紀錄':'';caption.hidden=!o.scientific;}};if(o.photo){image.onerror=fallback;image.onload=()=>{image.hidden=false;caption.textContent=o.photoCredit;};image.src=o.photo;}else{fallback();}note.hidden=false;}
+ function showNote(o){
+  seen=o.id;if(o.scientific){discovered.add(o.id);updateCount();}
+  document.getElementById('note-title').textContent=o.title;
+  document.getElementById('note-text').textContent=o.text;
+  const image=document.getElementById('note-image'),name=document.getElementById('note-scientific'),
+   caption=document.getElementById('note-caption'),creditLink=document.getElementById('note-credit-link');
+  name.textContent=o.scientific||'';name.hidden=!o.scientific;
+  image.onerror=null;image.onload=null;image.hidden=true;creditLink.hidden=true;
+  caption.hidden=false;caption.textContent='載入照片…';image.alt=o.title;
+  const fallback=()=>{
+   creditLink.hidden=true;
+   image.onerror=()=>{image.hidden=true;caption.textContent='圖片暫時無法載入';};
+   image.onload=()=>{image.hidden=false;};
+   if(o.image){image.src=o.image;caption.textContent=o.imageCredit||'外觀示意圖・非生態照片';}
+   else{image.removeAttribute('src');caption.textContent=o.scientific?'照片待補・先閱讀生態紀錄':'';caption.hidden=!o.scientific;}
+  };
+  if(o.photo){
+   image.onerror=fallback;
+   image.onload=()=>{
+    image.hidden=false;caption.textContent=o.photoCredit;
+    if(o.photoLicense){creditLink.href='./photo-credits.html#'+encodeURIComponent(o.id);creditLink.hidden=false;}
+   };
+   image.src=o.photo;
+  }else{fallback();}
+  note.hidden=false;
+ }
  function updateSightlines(dt){
   camera.updateMatrixWorld();const blocked=new Set();
   for(const {o,b} of observationButtons){const d=Math.hypot(o.x-pos.x,o.z-pos.z);const target=o.station?{x:o.x,y:groundHeight(o.x,o.z)+.35,z:o.z}:fauna.target(o);sightTarget.set(target.x,target.y,target.z);if(d<6){sightDir.subVectors(sightTarget,camera.position);const distance=sightDir.length();sightRay.set(camera.position,sightDir.normalize());sightRay.far=Math.max(0,distance-.15);for(const f of foliage){if(f.root.visible&&Math.hypot(f.root.position.x-pos.x,f.root.position.z-pos.z)<32&&sightRay.intersectObject(f.root,true).length)blocked.add(f);}}const p=sightTarget.clone().project(camera);b.hidden=!(d<4.5&&p.z>-1&&p.z<1&&Math.abs(p.x)<.88&&Math.abs(p.y)<.75);if(!b.hidden){b.style.left=((p.x+1)*50)+'%';b.style.top=((1-p.y)*50)+'%';}}
@@ -37,12 +64,12 @@ export function start(){
  addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();path=[];marker.visible=false;});document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();path=[];marker.visible=false;}last=performance.now();});
  renderer.domElement.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(habitat.grounds,false);if(hits.length)hit.copy(hits[0].point);else if(!ray.ray.intersectPlane(plane,hit))return;keys.clear();path=pathTo(pos,{x:hit.x,z:hit.z});if(path.length){const dest=path[path.length-1];marker.position.set(dest.x,.11+groundHeight(dest.x,dest.z),dest.z);marker.visible=true;status.textContent='沿著可行走的地面探索';}else{marker.visible=false;status.textContent='這裡無法直接抵達，試試附近步道。';}});
  document.getElementById('turn').onclick=()=>{angle+=Math.PI/8;};
- document.getElementById('reset').onclick=()=>{pos={...spawn};path=[];keys.clear();angle=.35;follow.set(pos.x,1,pos.z);marker.visible=false;seen=null;note.hidden=true;};
+ document.getElementById('reset').onclick=()=>{pos={...spawn};minimap.update(pos,zones[0].title);path=[];keys.clear();angle=.35;follow.set(pos.x,1,pos.z);marker.visible=false;seen=null;note.hidden=true;};
  document.getElementById('close-note').onclick=()=>{note.hidden=true;};
  stage.append(renderer.domElement);resize();addEventListener('resize',resize);
  function frame(now){if(stopped)return;const dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;if(document.hidden)return;time+=dt;let dx=0,dz=0;const forward=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0),right=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0);
  if(forward||right){dx=-Math.sin(angle)*forward+Math.cos(angle)*right;dz=-Math.cos(angle)*forward-Math.sin(angle)*right;const n=Math.hypot(dx,dz);dx=dx/n*3.2*dt;dz=dz/n*3.2*dt;}else if(path.length){const p=path[0],x=p.x-pos.x,z=p.z-pos.z,d=Math.hypot(x,z);if(d<.08){path.shift();if(!path.length)marker.visible=false;}else{const step=Math.min(d,3.2*dt);dx=x/d*step;dz=z/d*step;}}
- const next=stepPosition(pos,dx,dz),mx=next.x-pos.x,mz=next.z-pos.z,moving=Math.hypot(mx,mz)>.0001;if(path.length&&!moving&&(Math.abs(dx)+Math.abs(dz)>.001)){path=[];marker.visible=false;}pos=next;audio.update(pos,moving,Math.hypot(mx,mz));hero.group.position.set(pos.x,surfaceHeight(pos.x,pos.z),pos.z);hero.update(time,moving,mx,mz);follow.lerp(new THREE.Vector3(pos.x,1+groundHeight(pos.x,pos.z),pos.z),1-Math.exp(-6*dt));view();fitShadow(lights,follow);const zone=zones.reduce((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)<Math.hypot(b.x-pos.x,b.z-pos.z)?a:b);document.getElementById('zone-name').textContent=zone.title;habitat.update(time,pos);scene.updateMatrixWorld(true);fauna.update(time,pos);updateSightlines(dt);
+ const next=stepPosition(pos,dx,dz),mx=next.x-pos.x,mz=next.z-pos.z,moving=Math.hypot(mx,mz)>.0001;if(path.length&&!moving&&(Math.abs(dx)+Math.abs(dz)>.001)){path=[];marker.visible=false;}pos=next;audio.update(pos,moving,Math.hypot(mx,mz));hero.group.position.set(pos.x,surfaceHeight(pos.x,pos.z),pos.z);hero.update(time,moving,mx,mz);follow.lerp(new THREE.Vector3(pos.x,1+groundHeight(pos.x,pos.z),pos.z),1-Math.exp(-6*dt));view();fitShadow(lights,follow);const zone=zones.reduce((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)<Math.hypot(b.x-pos.x,b.z-pos.z)?a:b);document.getElementById('zone-name').textContent=zone.title;minimap.update(pos,zone.title);habitat.update(time,pos);scene.updateMatrixWorld(true);fauna.update(time,pos);updateSightlines(dt);
  const near=observations.filter(o=>Math.hypot(o.x-pos.x,o.z-pos.z)<1.45).sort((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)-Math.hypot(b.x-pos.x,b.z-pos.z))[0];if(near&&seen!==near.id){showNote(near);}if(!near){seen=null;note.hidden=true;}
  renderer.render(scene,camera);}
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();stopped=true;renderer.setAnimationLoop(null);window.forestFail('WebGL 已中斷，請重新整理。');});

@@ -1,5 +1,5 @@
 import {modelIds} from './model-ids.js?v=036';
-import {species} from './species-data.js?v=037';
+import {species} from './species-data.js?v=038';
 export const palette={ground:'#a5ac83',path:'#d8bd90',water:'#609e99',trunk:'#79583e',leaf:['#40664b','#6c8956','#8c9e63']};
 export const spawn={x:0,z:8};
 export const bounds={minX:-50,maxX:50,minZ:-84,maxZ:16};
@@ -36,6 +36,16 @@ export function inPool(x,z){const p=landmarks.pool;const q=landmarks.pond;return
 export function isRockFace(x,z){const c=landmarks.cave;return Math.hypot(x-c.x,z-c.z)<c.r || (Math.abs(x-stream.x)<6&&z<-73.3&&z>-76.6);}
 export function surfaceHeight(x,z){return groundHeight(x,z)+(Math.abs(x-stream.x)<stream.width/2+.4&&stream.bridges.some(b=>Math.abs(z-b)<stream.bridgeHalf)?.13:0);}
 zones.push({id:'upperbridge',title:'瀑布上方木橋',x:5.8,z:-80},{id:'lotuspond',title:'林間荷花池',x:33,z:-9.5},{id:'falls',title:'瀑布水潭',x:-1,z:-70},{id:'ridge',title:'山坡稜線',x:-35,z:-60},{id:'ancient',title:'巨木森林',x:-30,z:-43},{id:'glade',title:'林間開闊地',x:30,z:-19},{id:'cave',title:'陰濕岩穴',x:34,z:-46},{id:'deadwood',title:'倒木腐植層',x:-32,z:-14});
+// Shared by the terrain and the north-up map. Coordinates are world X/Z.
+export const approachTrails=[
+ {width:2.2,points:[[0,-12],[-2,-17],[-1,-22],[2,-27],[1,-34]]},
+ {width:1.7,points:[[-1,-22],[-7,-23],[-12,-26],[-15,-26],[-19,-30]]},
+ {width:1.8,points:[[2,-24],[5.8,-24],[10,-24],[14,-24],[17,-27]]}
+];
+export const entrancePath={
+ start:[-1.6,-14],left:[-3,-6,1,1,-1.5,14],
+ end:[1.5,14],right:[4,1,0,-6,1.7,-14]
+};
 export const trails=[
  {width:2,points:[[-1,-70],[-5,-75],[-3,-80],[5.8,-80],[14,-80],[17,-72],[22,-69]]},
  {width:1.5,points:[[30,-19],[27,-16],[27,-10],[33,-9.5],[39,-10],[39,-16],[37,-20]]},

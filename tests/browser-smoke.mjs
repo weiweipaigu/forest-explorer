@@ -28,17 +28,40 @@ try{
  for(const [label,width,height,mobile] of [['desktop',1280,800,false],['mobile',390,844,true]]){
   await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
   await call('Page.navigate',{url:base+'?qa='+label});
-  let status;for(let i=0;i<100;i++){await sleep(300);status=await evalJS("({stage:window.forestStage,status:document.getElementById('status')?.textContent,canvas:!!document.querySelector('#stage canvas'),hidden:document.getElementById('fallback')?.hidden})").catch(()=>null);if(status?.stage==='渲染完成'&&status.hidden)break;if(status?.status?.includes('Forest 0.3.7｜'))break;}
+  let status;for(let i=0;i<100;i++){await sleep(300);status=await evalJS("({stage:window.forestStage,status:document.getElementById('status')?.textContent,canvas:!!document.querySelector('#stage canvas'),hidden:document.getElementById('fallback')?.hidden})").catch(()=>null);if(status?.stage==='渲染完成'&&status.hidden)break;if(status?.status?.includes('Forest 0.3.8｜'))break;}
   console.log(label,JSON.stringify(status));await capture(label+'-initial');assert.equal(status?.stage,'渲染完成',JSON.stringify(status));assert.ok(status.canvas&&status.hidden);
-  const photos=await evalJS("(async()=>{const {species}=await import('./src/species-data.js?v=037');const entries=Object.values(species).filter(s=>s.photo);const result=await Promise.all(entries.map(s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth>0);i.onerror=()=>r(false);i.src=s.photo;})));return {count:entries.length,ok:result.filter(Boolean).length};})()");
-  assert.deepEqual(photos,{count:17,ok:17});
+  const photos=await evalJS("(async()=>{const {species}=await import('./src/species-data.js?v=038');const entries=Object.values(species).filter(s=>s.photo);const result=await Promise.all(entries.map(s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth>0);i.onerror=()=>r(false);i.src=s.photo;})));return {count:entries.length,ok:result.filter(Boolean).length};})()");
+  assert.deepEqual(photos,{count:25,ok:25});
   assert.match(await evalJS("document.getElementById('species-count').textContent"),/0 \/ 25/);
   const sight=await evalJS("(()=>{const b=[...document.querySelectorAll('.sighting')].find(b=>!b.hidden&&b.getAttribute('aria-label')==='烏鴉鳳蝶');if(!b)return false;b.click();return true;})()");
   if(sight){let discovered=false;for(let i=0;i<80;i++){await sleep(150);discovered=await evalJS("!document.getElementById('observation').hidden && document.getElementById('note-title').textContent==='烏鴉鳳蝶' && document.getElementById('note-image').naturalWidth>0");if(discovered)break;}assert.ok(discovered,'observation photo did not appear');const layout=await evalJS("(()=>{const h=document.querySelector('header').getBoundingClientRect(),n=document.getElementById('observation').getBoundingClientRect(),a=document.querySelector('aside').getBoundingClientRect();return {headerBottom:h.bottom,noteTop:n.top,noteBottom:n.bottom,controlsTop:a.top};})()");if(mobile){assert.ok(layout.noteTop>=layout.headerBottom,'mobile header overlap');assert.ok(layout.noteBottom<=layout.controlsTop,'mobile controls overlap');}console.log(label,'observation layout',JSON.stringify(layout));await capture(label+'-observation');}
   else {console.log(label,'butterfly sight button outside initial camera; use keyboard/visual acceptance');}
+  const hidden=await evalJS("document.querySelector('#map-panel').hidden && document.querySelector('#map-toggle').getAttribute('aria-expanded') === 'false'");
+  assert.equal(hidden,true,'map starts closed');
+  await evalJS("document.querySelector('#reset').click()");
+  const target=await evalJS("(()=>{const r=document.querySelector('#map-toggle').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()");
+  if(mobile){
+   await call('Emulation.setTouchEmulationEnabled',{enabled:true});
+   await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[target]});
+   await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }else await evalJS("document.querySelector('#map-toggle').click()");
+  const map=await evalJS("(()=>{const p=document.querySelector('#map-panel'),r=p.getBoundingClientRect(),m=document.querySelector('#map-player');return {visible:!p.hidden,expanded:document.querySelector('#map-toggle').getAttribute('aria-expanded'),x:+m.getAttribute('cx'),z:+m.getAttribute('cy'),inside:r.left>=0&&r.right<=innerWidth&&r.bottom<=document.querySelector('aside').getBoundingClientRect().top,underHeader:r.top>=document.querySelector('header').getBoundingClientRect().bottom};})()");
+  assert.ok(map.visible&&map.inside&&map.expanded==='true','map opened and fits');
+  if(mobile)assert.ok(map.underHeader,'mobile map below header');
+  assert.deepEqual([map.x,map.z],[0,8],'reset marker uses real spawn');
+  await capture(label+'-map');
+  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowUp',code:'ArrowUp',windowsVirtualKeyCode:38});
+  let newZ=8;for(let i=0;i<30;i++){await sleep(100);newZ=await evalJS("+document.querySelector('#map-player').getAttribute('cy')");if(newZ<7.75)break;}
+  await call('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowUp',code:'ArrowUp',windowsVirtualKeyCode:38});
+  assert.ok(newZ<7.75,'live position follows player');
+  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  assert.equal(await evalJS("document.querySelector('#map-panel').hidden && document.activeElement.id === 'map-toggle'"),true,'Escape closes and restores focus');
   const turn=await evalJS("document.getElementById('turn').click();document.getElementById('reset').click();document.getElementById('status').textContent");console.log(label,'controls',turn);
  }
  await call('Emulation.setDeviceMetricsOverride',{width:1600,height:1050,deviceScaleFactor:1,mobile:false});await call('Page.navigate',{url:base+'__qa_models'});await sleep(400);const atlas=await evalJS('('+renderModelAtlas.toString()+')()');assert.equal(atlas.length,17);console.log('Model atlas',JSON.stringify(atlas));const metrics=await call('Page.getLayoutMetrics');const size=metrics.cssContentSize;const sheet=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:size.width,height:size.height,scale:1}});await writeFile(resolve(out,'model-atlas.png'),Buffer.from(sheet.data,'base64'));
+ await call('Page.navigate',{url:base+'photo-credits.html#beetle'});
+ let photoCredits;for(let i=0;i<30;i++){await sleep(100);photoCredits=await evalJS("({count:document.querySelectorAll('#credits li').length,beetle:document.querySelector('#beetle')?.textContent,license:!!document.querySelector('#beetle a[href^=\"https://creativecommons.org/\"]')})").catch(()=>null);if(photoCredits?.count===8)break;}
+ assert.equal(photoCredits?.count,8);assert.match(photoCredits.beetle,/館藏標本/);assert.ok(photoCredits.license);
  assert.deepEqual(errors,[],'uncaught browser errors');
- console.log('Browser smoke passed: desktop/mobile WebGL initialization and all 17 decoded photos.');
+ console.log('Browser smoke passed: desktop/mobile WebGL initialization and all 25 decoded photos.');
 }finally{ws?.close();chrome.kill();server.close();await sleep(300);await rm(profile,{recursive:true,force:true}).catch(()=>{});}

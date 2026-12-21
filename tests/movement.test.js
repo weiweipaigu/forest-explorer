@@ -25,7 +25,29 @@ test('new models have unique observation IDs and all 25 species remain',()=>{con
 
 import {readFileSync} from 'node:fs';
 import {species} from '../preview/src/species-data.js';
-test('all seventeen photographs are local valid WebP files and assigned to the correct observation',()=>{const all=[...observations,...wildlife];const expected=['barbet','spider','muntjac','bat','ratsnake','millipede','inkcap','treefrog','frog','butterfly','rhinoceros','pheasant','stick','bird','marten','moth','damselfly'];assert.equal(Object.values(species).filter(s=>s.photo).length,17);for(const id of expected){const s=species[id];assert.equal(s.photo,'./assets/species/'+id+'.webp');const bytes=readFileSync(new URL('../preview/'+s.photo.slice(2),import.meta.url));assert.equal(bytes.subarray(0,4).toString(),'RIFF',id);assert.equal(bytes.subarray(8,12).toString(),'WEBP',id);assert.equal(all.find(o=>o.id===id).photo,s.photo,id);}});
+test('all 25 photographs are local valid WebP files and assigned to their observations',()=>{
+ const all=[...observations,...wildlife];
+ const entries=Object.entries(species);
+ assert.equal(entries.length,25);
+ for(const [id,s] of entries){
+  assert.equal(s.photo,`./assets/species/${id}.webp`);
+  const bytes=readFileSync(new URL('../preview/'+s.photo.slice(2),import.meta.url));
+  assert.equal(bytes.subarray(0,4).toString(),'RIFF',id);
+  assert.equal(bytes.subarray(8,12).toString(),'WEBP',id);
+  assert.equal(all.find(o=>o.id===id).photo,s.photo,id);
+ }
+});
+test('all eight added photos carry authors, source links, reusable CC licenses and modification notes',()=>{
+ const expected=['beetle','bitterling','bluebottle','grasshopper','squirrel','stag','watersnake','wood'];
+ const cc=Object.entries(species).filter(([,o])=>o.photoLicense);
+ assert.deepEqual(cc.map(([id])=>id).sort(),expected);
+ for(const [id,{photoLicense:c,photoCredit}] of cc){
+  assert.match(c.source,/^https:\/\//,id);
+  assert.match(c.license,/^(CC0|CC BY(?:-SA)?) [0-9.]+$/,id);
+  assert.match(c.licenseUrl,/^https:\/\/creativecommons\.org\/(licenses|publicdomain)\//,id);
+  assert.ok(c.author&&c.title&&c.changes&&c.taxon&&photoCredit.includes(c.author),id);
+ }
+});
 test('new observation approaches do not coincide with other observations',()=>{const all=[...observations,...wildlife];for(const id of modelIds){const a=all.find(o=>o.id===id);for(const b of all)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=2.9,id+' / '+b.id);}});
 
 import {trails} from '../preview/src/scene-data.js';

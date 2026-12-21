@@ -45,8 +45,8 @@ species["rhinoceros"]={"title":"獨角仙","scientific":"Trypoxylus dichotomus",
 species["millipede"]={"title":"馬陸","scientific":"Diplopoda","text":"多數馬陸取食腐植質，有助於落葉分解。"};
 species["stag"]={"title":"扁鍬形蟲","scientific":"Dorcus titanus","text":"雄蟲的大顎可用於競爭，幼蟲多在腐朽木材中發育。"};
 species["damselfly"]={"title":"中華珈蟌","scientific":"Matrona cyanoptera","text":"幼蟲生活在水中，成蟲常在溪畔植物上停棲。","image":"https://weiweipaigu.com/assets/02_Wildlife/wildlife-01.webp","imageCredit":"瑋瑋老師的撒野記事錄・既有圖鑑"};
-species["watersnake"]={"title":"鉛色水蛇","scientific":"Hypsiscopus plumbea","text":"常在水域附近活動，捕食小魚與兩棲類。"};
-species["bitterling"]={"title":"台灣石鮒","scientific":"Tanakia himantegus","text":"與淡水蚌類有特殊繁殖關係，雌魚可將卵產入蚌體內。"};
+species["watersnake"]={"title":"韋氏水蛇（鉛色水蛇）","scientific":"Hypsiscopus wettsteini","text":"舊稱鉛色水蛇。常在水域附近活動，捕食小魚與兩棲類。","source":"https://www.tbn.org.tw/taxa/d08669ba-8e9e-4d01-b96e-4265d17bc96d"};
+species["bitterling"]={"title":"台灣石鮒","scientific":"Paratanakia himantegus","text":"與淡水蚌類有特殊繁殖關係，雌魚可將卵產入蚌體內。","source":"https://taieol.tw/pages/232197/articles"};
 species["ratsnake"]={"title":"台灣黑眉錦蛇","scientific":"Orthriophis taeniurus friesei","text":"善於攀爬，會捕食小型脊椎動物；觀察時應保持距離。"};
 species["treefrog"]={"title":"莫氏樹蛙","scientific":"Zhangixalus moltrechti","text":"趾端吸盤有助於攀附植物，繁殖時可在水域附近製作泡沫卵塊。"};
 species["barbet"]={"title":"五色鳥","scientific":"Psilopogon nuchalis","text":"常在樹冠活動，會取食果實並利用樹洞繁殖。"};
@@ -61,3 +61,93 @@ species["inkcap"]={"title":"鬼傘類","scientific":"Coprinus s.l.","text":"部�
 for(const id of ["barbet","spider","muntjac","bat","ratsnake","millipede","inkcap","treefrog","frog","butterfly","rhinoceros","pheasant","stick"]){species[id].photo=`./assets/species/${id}.webp`;species[id].photoCredit='使用者提供的生態照片・瑋瑋老師的撒野記事錄';}
 
 for(const id of ['bird','marten','moth','damselfly']){species[id].photo=`./assets/species/${id}.webp`;species[id].photoCredit=species[id].imageCredit;}
+
+// 0.3.8 verified CC photos and the attribution shown in the game.
+const photoLicenses = {
+  "watersnake": {
+    "title": "Hypsiscopus wettsteini（iNaturalist 觀察照片）",
+    "author": "naturalist132890",
+    "source": "https://www.inaturalist.org/photos/508585406",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "調整尺寸並轉為 WebP，未改動照片內容。",
+    "taxon": "Hypsiscopus wettsteini",
+    "observation": "https://www.inaturalist.org/observations/281274088"
+  },
+  "bluebottle": {
+    "title": "Graphium sarpedon connectens（iNaturalist 觀察照片）",
+    "author": "葉子",
+    "source": "https://www.inaturalist.org/photos/771485651",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "調整尺寸並轉為 WebP，未改動照片內容。",
+    "taxon": "Graphium sarpedon connectens",
+    "observation": "https://www.inaturalist.org/observations/418712078"
+  },
+  "squirrel": {
+    "title": "Callosciurus erythraeus（iNaturalist 觀察照片）",
+    "author": "MIMI",
+    "source": "https://www.inaturalist.org/photos/775560454",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "調整尺寸並轉為 WebP，未改動照片內容。",
+    "taxon": "Callosciurus erythraeus",
+    "observation": "https://www.inaturalist.org/observations/420705504"
+  },
+  "stag": {
+    "title": "Serrognathus titanus（iNaturalist 觀察照片）",
+    "author": "syy55016",
+    "source": "https://www.inaturalist.org/photos/774747817",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "調整尺寸並轉為 WebP，未改動照片內容。",
+    "taxon": "Serrognathus titanus",
+    "observation": "https://www.inaturalist.org/observations/420299386"
+  },
+  "wood": {
+    "title": "Auricularia auricula-judae（iNaturalist 觀察照片）",
+    "author": "張家瑜",
+    "source": "https://www.inaturalist.org/photos/515007198",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "調整尺寸並轉為 WebP，未改動照片內容。",
+    "taxon": "Auricularia（木耳屬；圖示木耳類）",
+    "observation": "https://www.inaturalist.org/observations/286471431"
+  },
+  "grasshopper": {
+    "title": "Chondracris rosea（iNaturalist 觀察照片）",
+    "author": "Evan Williams",
+    "source": "https://www.inaturalist.org/photos/754890328",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "調整尺寸並轉為 WebP，未改動照片內容。",
+    "taxon": "Chondracris rosea",
+    "observation": "https://www.inaturalist.org/observations/410453997"
+  },
+  "bitterling": {
+    "title": "Paratanakia himantegus（iNaturalist 觀察照片）",
+    "author": "Yung-Lun Lin",
+    "source": "https://www.inaturalist.org/photos/587608104",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "調整尺寸並轉為 WebP，未改動照片內容。",
+    "taxon": "Paratanakia himantegus",
+    "observation": "https://www.inaturalist.org/observations/324504170"
+  },
+  "beetle": {
+    "title": "Pheropsophus_occipitalis_habitus（黃尾放屁蟲館藏標本 NHMUK010787600）",
+    "author": "beulah / The Trustees of the Natural History Museum, London",
+    "source": "https://data.nhm.ac.uk/media/ff31e4d9-8ef9-42a4-b1f1-4528f20371a9",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "裁切掉比例尺、保留完整標本，調整尺寸並轉為 WebP。",
+    "taxon": "Pheropsophus occipitalis（館藏標本，非臺灣野外照）",
+    "observation": "https://www.gbif.org/occurrence/1826252044"
+  }
+};
+for(const [id,photoLicense] of Object.entries(photoLicenses)){
+ species[id].photo=`./assets/species/${id}.webp`;
+ const kind=id==='beetle'?'館藏標本｜':'';
+ species[id].photoCredit=`${kind}${photoLicense.author}（${photoLicense.license}）`;
+ species[id].photoLicense=photoLicense;
+}
