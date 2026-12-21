@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {walkable,stepPosition,pathTo} from '../preview/src/movement.js';
-import {spawn,stream,trees,bounds,groundHeight,zones} from '../preview/src/scene-data.js';
+import {spawn,stream,trees,bounds,groundHeight,zones,landmarks,inPool,futureSpots,surfaceHeight} from '../preview/src/scene-data.js';
 test('spawn is walkable',()=>assert.ok(walkable(spawn.x,spawn.z)));
 test('stream and tree block movement',()=>{assert.equal(walkable(stream.x,-4),false);assert.equal(walkable(trees[0][0],trees[0][1]),false);assert.ok(walkable(stream.x,stream.bridgeZ));});
 test('route crosses via bridge',()=>{const path=pathTo(spawn,{x:9,z:7});assert.ok(path.length);assert.ok(path.every(p=>walkable(p.x,p.z)));assert.ok(path.some(p=>Math.abs(p.x-stream.x)<stream.width/2&&Math.abs(p.z-stream.bridgeZ)<stream.bridgeHalf));});
@@ -15,3 +15,5 @@ test('animal behavior finite and bounded',()=>{for(const o of wildlife)for(let i
 
 test('expanded areas and both bridges are reachable',()=>{for(const zone of zones){if(zone.id!=='entrance')assert.ok(pathTo(spawn,zone).length,zone.id);}for(const z of stream.bridges){assert.ok(walkable(stream.x,z));assert.ok(pathTo(spawn,{x:stream.x,z}).length);}});
 test('original area remains level and upper forest rises',()=>{assert.equal(groundHeight(0,8),0);assert.ok(groundHeight(-15,-26)>.1);assert.equal(groundHeight(stream.x,-26),0);});
+
+test('100 by 100 map, waterfall and ridge',()=>{assert.equal(bounds.maxX-bounds.minX,100);assert.equal(bounds.maxZ-bounds.minZ,100);assert.ok(groundHeight(-35,-60)>5);assert.ok(inPool(landmarks.pool.x,landmarks.pool.z));assert.equal(walkable(landmarks.cave.x,landmarks.cave.z),false);assert.ok(surfaceHeight(stream.x,-60)>groundHeight(stream.x,-60));});
