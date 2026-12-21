@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import {paperTextures,paperLights} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {palette as C,spawn,observations as habitatObservations,wildlife} from './scene-data.js?v=031a';
-import {buildHabitat} from './habitat.js?v=031a';
+import {paperTextures,paperLights,fitShadow} from '../vendor/papercraft/lib/paperkit-3d.js';
+import {palette as C,spawn,observations as habitatObservations,wildlife,groundHeight,zones} from './scene-data.js?v=032';
+import {buildHabitat} from './habitat.js?v=032';
 import {createHero} from './hero.js?v=023';
-import {walkable,stepPosition,pathTo} from './movement.js?v=031a';
-import {buildWildlife} from './wildlife.js?v=031a';
+import {walkable,stepPosition,pathTo} from './movement.js?v=032';
+import {buildWildlife} from './wildlife.js?v=032';
 const observations=[...habitatObservations,...wildlife];
 export function start(){
  const stage=document.getElementById('stage'),status=document.getElementById('status'),note=document.getElementById('observation');
  window.forestStage='建立 WebGL renderer';const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.shadowMap.enabled=true;renderer.setClearColor(C.ground);
  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(38,1,.1,100);
- window.forestStage='生成紙張材質';const paper=paperTextures(renderer,{color:'#f6efe2',size:256,unitsPerTile:5});paperLights(scene,{mapSize:1024,shadowExtent:21,distance:40,keyIntensity:2,fillIntensity:.7});
+ window.forestStage='生成紙張材質';const paper=paperTextures(renderer,{color:'#f6efe2',size:256,unitsPerTile:5});const lights=paperLights(scene,{mapSize:1024,shadowExtent:19,distance:40,keyIntensity:2,fillIntensity:.7});
  window.forestStage='生成森林微棲地';const habitat=buildHabitat(scene,paper);
  window.forestStage='生成主人翁';const hero=createHero(paper);scene.add(hero.group);
  window.forestStage='生成森林生物';const fauna=buildWildlife(scene,paper);
@@ -23,7 +23,7 @@ export function start(){
  const sightRay=new THREE.Raycaster(),sightTarget=new THREE.Vector3(),sightDir=new THREE.Vector3();
  const foliage=habitat.occluders.map(root=>{const mats=[];root.traverse(obj=>{if(obj.isMesh){const copy=m=>{const c=m.clone();mats.push(c);return c;};obj.material=Array.isArray(obj.material)?obj.material.map(copy):copy(obj.material);}});return {root,mats,alpha:1};});
  const observationButtons=observations.map(o=>{const b=document.createElement('button');b.className='sighting';b.textContent='觀察';b.setAttribute('aria-label',o.title);b.hidden=true;document.getElementById('sightings').append(b);b.addEventListener('click',()=>{keys.clear();path=pathTo(pos,{x:o.x,z:o.z});if(Math.hypot(o.x-pos.x,o.z-pos.z)<1.45)showNote(o);});return {o,b};});
- function showNote(o){seen=o.id;document.getElementById('note-title').textContent=o.title;document.getElementById('note-text').textContent=o.text;const image=document.getElementById('note-image'),name=document.getElementById('note-scientific'),caption=document.getElementById('note-caption');name.textContent=o.scientific||'';name.hidden=!o.scientific;image.hidden=!o.image;caption.hidden=!o.image;if(o.image){image.src=o.image;image.alt=o.title+'（外觀示意圖）';}else{image.removeAttribute('src');image.alt='';}note.hidden=false;}
+ function showNote(o){seen=o.id;document.getElementById('note-title').textContent=o.title;document.getElementById('note-text').textContent=o.text;const image=document.getElementById('note-image'),name=document.getElementById('note-scientific'),caption=document.getElementById('note-caption');name.textContent=o.scientific||'';name.hidden=!o.scientific;image.hidden=!o.image;caption.hidden=!o.image;if(o.image){image.src=o.image;image.alt=o.title;caption.textContent=o.imageCredit||'外觀示意圖・非生態照片';image.onerror=()=>{image.hidden=true;caption.textContent='圖片暫時無法載入';};}else{image.removeAttribute('src');image.alt='';}note.hidden=false;}
  function updateSightlines(dt){
   camera.updateMatrixWorld();const blocked=new Set();
   for(const {o,b} of observationButtons){const d=Math.hypot(o.x-pos.x,o.z-pos.z);const target=fauna.target(o);sightTarget.set(target.x,target.y,target.z);if(d<6){sightDir.subVectors(sightTarget,camera.position);const distance=sightDir.length();sightRay.set(camera.position,sightDir.normalize());sightRay.far=Math.max(0,distance-.15);for(const f of foliage){if(sightRay.intersectObject(f.root,true).length)blocked.add(f);}}const p=sightTarget.clone().project(camera);b.hidden=!(d<4.5&&p.z>-1&&p.z<1&&Math.abs(p.x)<.88&&Math.abs(p.y)<.75);if(!b.hidden){b.style.left=((p.x+1)*50)+'%';b.style.top=((1-p.y)*50)+'%';}}
@@ -32,14 +32,14 @@ export function start(){
  const movementKeys=new Set(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d']);
  addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(movementKeys.has(k)){e.preventDefault();keys.add(k);path=[];marker.visible=false;}});
  addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();path=[];marker.visible=false;});document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();path=[];marker.visible=false;}last=performance.now();});
- renderer.domElement.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);ray.setFromCamera(pointer,camera);if(!ray.ray.intersectPlane(plane,hit))return;keys.clear();path=pathTo(pos,{x:hit.x,z:hit.z});if(path.length){const dest=path[path.length-1];marker.position.set(dest.x,.11,dest.z);marker.visible=true;status.textContent='沿著可行走的地面探索';}else{marker.visible=false;status.textContent='這裡無法直接抵達，試試附近步道。';}});
+ renderer.domElement.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(habitat.grounds,false);if(hits.length)hit.copy(hits[0].point);else if(!ray.ray.intersectPlane(plane,hit))return;keys.clear();path=pathTo(pos,{x:hit.x,z:hit.z});if(path.length){const dest=path[path.length-1];marker.position.set(dest.x,.11+groundHeight(dest.x,dest.z),dest.z);marker.visible=true;status.textContent='沿著可行走的地面探索';}else{marker.visible=false;status.textContent='這裡無法直接抵達，試試附近步道。';}});
  document.getElementById('turn').onclick=()=>{angle+=Math.PI/8;};
  document.getElementById('reset').onclick=()=>{pos={...spawn};path=[];keys.clear();angle=.35;follow.set(pos.x,1,pos.z);marker.visible=false;seen=null;note.hidden=true;};
  document.getElementById('close-note').onclick=()=>{note.hidden=true;};
  stage.append(renderer.domElement);resize();addEventListener('resize',resize);
  function frame(now){if(stopped)return;const dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;if(document.hidden)return;time+=dt;let dx=0,dz=0;const forward=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0),right=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0);
  if(forward||right){dx=-Math.sin(angle)*forward+Math.cos(angle)*right;dz=-Math.cos(angle)*forward-Math.sin(angle)*right;const n=Math.hypot(dx,dz);dx=dx/n*3.2*dt;dz=dz/n*3.2*dt;}else if(path.length){const p=path[0],x=p.x-pos.x,z=p.z-pos.z,d=Math.hypot(x,z);if(d<.08){path.shift();if(!path.length)marker.visible=false;}else{const step=Math.min(d,3.2*dt);dx=x/d*step;dz=z/d*step;}}
- const next=stepPosition(pos,dx,dz),mx=next.x-pos.x,mz=next.z-pos.z,moving=Math.hypot(mx,mz)>.0001;if(path.length&&!moving&&(Math.abs(dx)+Math.abs(dz)>.001)){path=[];marker.visible=false;}pos=next;hero.group.position.set(pos.x,0,pos.z);hero.update(time,moving,mx,mz);follow.lerp(new THREE.Vector3(pos.x,1,pos.z),1-Math.exp(-6*dt));view();habitat.update(time);fauna.update(time,pos);updateSightlines(dt);
+ const next=stepPosition(pos,dx,dz),mx=next.x-pos.x,mz=next.z-pos.z,moving=Math.hypot(mx,mz)>.0001;if(path.length&&!moving&&(Math.abs(dx)+Math.abs(dz)>.001)){path=[];marker.visible=false;}pos=next;hero.group.position.set(pos.x,groundHeight(pos.x,pos.z),pos.z);hero.update(time,moving,mx,mz);follow.lerp(new THREE.Vector3(pos.x,1+groundHeight(pos.x,pos.z),pos.z),1-Math.exp(-6*dt));view();fitShadow(lights,follow);const zone=zones.reduce((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)<Math.hypot(b.x-pos.x,b.z-pos.z)?a:b);document.getElementById('zone-name').textContent=zone.title;habitat.update(time);fauna.update(time,pos);updateSightlines(dt);
  const near=observations.filter(o=>Math.hypot(o.x-pos.x,o.z-pos.z)<1.45).sort((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)-Math.hypot(b.x-pos.x,b.z-pos.z))[0];if(near&&seen!==near.id){showNote(near);}if(!near){seen=null;note.hidden=true;}
  renderer.render(scene,camera);}
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();stopped=true;renderer.setAnimationLoop(null);window.forestFail('WebGL 已中斷，請重新整理。');});
