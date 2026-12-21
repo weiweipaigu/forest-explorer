@@ -1,4 +1,4 @@
-import {species} from './species-data.js?v=032';
+import {species} from './species-data.js?v=035';
 export const palette={ground:'#a5ac83',path:'#d8bd90',water:'#609e99',trunk:'#79583e',leaf:['#40664b','#6c8956','#8c9e63']};
 export const spawn={x:0,z:8};
 export const bounds={minX:-50,maxX:50,minZ:-84,maxZ:16};
@@ -55,3 +55,26 @@ logs.push({x:-35,z:-11,angle:.35,length:6},{x:-29,z:-11,angle:1.1,length:4.2});
 export const futureSpots=[[-35,-14],[-31,-18],[-24,-38],[-35,-44],[-38,-63],[-28,-66],[-10,-69],[-2,-72],[13,-69],[18,-57],[31,-45],[38,-44],[26,-20],[34,-17],[36,-24],[41,-9],[-40,7]].map(([x,z],i)=>({id:'future-'+(i+1),x,z}));
 
 observations.push({id:'pond',x:33,z:-9.5,target:{x:33,y:.85,z:-11},title:'林間荷花池',text:'池塘與流水溪流是不同的水域環境。荷葉與岸邊植物可提供小動物遮蔽；請留在岸邊仔細觀察。'});
+
+ // Additional observation stations; use markers rather than inaccurate reused animal meshes.
+ const addedStations=[
+ ['bluebottle',1,12,2,12,1.1],['grasshopper',-3,10,-3.7,10,.5],
+ ['spider',-6,-8,-6,-9,1.5],['moth',-30,-43,-31,-43,1.4],
+ ['rhinoceros',-32,-14,-33,-14,.6],['millipede',-37,-3,-37.6,-3,.1],
+ ['stag',-26,-22,-27,-22,.4],['damselfly',3,-21,4,-21,.8],
+ ['watersnake',-1,-60,3.9,-60,.2],['bitterling',-1,-70,3,-70,.1],
+ ['ratsnake',-25,-49,-26,-49,.4],['treefrog',33,-9.5,33,-11,.8],
+ ['barbet',-25,-37,-26,-37,2],['pheasant',-35,-60,-36,-60,.3],
+ ['squirrel',17,-27,18,-27,1.6],['muntjac',-29,-67,-30,-67,.6],
+ ['bat',34,-46,34,-48,2]
+ ];
+ const safeStation=(x,z)=>{
+  const clear=(a,b)=>a>=bounds.minX&&a<=bounds.maxX&&b>=bounds.minZ&&b<=bounds.maxZ&&
+   !(Math.abs(a-stream.x)<stream.width/2+.28&&!stream.bridges.some(v=>Math.abs(b-v)<=stream.bridgeHalf-.28))&&
+   !inPool(a,b)&&!isRockFace(a,b)&&!trees.some(([u,v,k])=>Math.hypot(a-u,b-v)<.48*k+.3)&&!rocks.some(([u,v,k])=>Math.hypot(a-u,b-v)<k+.3)&&
+   !logs.some(l=>{const dx=a-l.x,dz=b-l.z,c=Math.cos(l.angle),s=Math.sin(l.angle);return Math.abs(dx*c-dz*s)<l.length/2+.35&&Math.abs(dx*s+dz*c)<.7;});
+  for(let r=0;r<=6;r+=.5)for(let i=0;i<16;i++){const a=Math.round((x+r*Math.cos(i*Math.PI/8))*2)/2,b=Math.round((z+r*Math.sin(i*Math.PI/8))*2)/2;if(clear(a,b))return {x:a,z:b};}
+  throw new Error('找不到可行走觀察點');
+ };
+ for(const [id,x,z,tx,tz,y] of addedStations){const p=safeStation(x,z);observations.push({id,...p,target:{x:tx,y:groundHeight(tx,tz)+y,z:tz},...species[id],station:true});}
+ for(const id of ['wood','inkcap']){const o=observations.find(o=>o.id===id);Object.assign(o,species[id]);}
