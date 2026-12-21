@@ -13,3 +13,6 @@
 
 ## 0.3.6 素材交接
 ZIP 檔名已由先前對話找回，但原始檔案尚未取得：bat.webp、butterfly.webp、frog.webp、inkcap.webp、millipede.webp、muntjac.webp、pheasant.webp、ratsnake.webp、rhinoceros.webp、spider.webp、stick.webp、treefrog.webp。五色鳥照片尚未定位。既有四張 HOME 引用保留；不以其他物種照片替代。
+
+## 2026-12-22 使用者重新提供的照片
+已收到並核對 13 張 WebP，對應 ID：barbet、spider、muntjac、bat、ratsnake、millipede、inkcap、treefrog、frog、butterfly、rhinoceros、pheasant、stick。原始照片已在對話端整理為同名 WebP；目前 GitHub 連接器尚未傳入二進位原檔，故這 13 張仍待上傳至 preview/assets/species/。已加入本地照片優先、缺圖回退機制。四張 HOME 引用不變。來源：使用者提供；未宣告 CC 授權。

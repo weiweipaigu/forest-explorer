@@ -56,3 +56,6 @@ species["muntjac"]={"title":"山羌","scientific":"Muntiacus reevesi","text":"�
 species["bat"]={"title":"台灣大蹄鼻蝠","scientific":"Hipposideros armiger terasensis","text":"利用回聲定位在夜間搜尋昆蟲，白天常在洞穴休息。"};
 species["wood"]={"title":"木耳類","scientific":"Auricularia spp.","text":"常在腐朽木材上生長，協助分解有機物。不可據此判斷食用安全。"};
 species["inkcap"]={"title":"鬼傘類","scientific":"Coprinus s.l.","text":"部分種類成熟後菌傘自溶成墨汁狀液體。不可據此判斷食用安全。"};
+
+// User-supplied photos: local assets are activated after binary upload.
+for(const id of ["barbet","spider","muntjac","bat","ratsnake","millipede","inkcap","treefrog","frog","butterfly","rhinoceros","pheasant","stick"]){species[id].photo=`./assets/species/${id}.webp`;species[id].photoCredit='使用者提供的生態照片・瑋瑋老師的撒野記事錄';}
