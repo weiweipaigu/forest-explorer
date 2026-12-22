@@ -1,0 +1,32 @@
+name: Forest SEO checks
+on:
+  pull_request:
+    paths:
+      - 'scripts/build-cloudflare-seo.mjs'
+      - 'tests/forest-seo.test.mjs'
+      - 'preview/index.html'
+      - 'preview/_headers'
+      - 'preview/assets/social/**'
+      - '.github/workflows/check-forest-seo.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build-cloudflare-seo.mjs'
+      - 'tests/forest-seo.test.mjs'
+      - 'preview/index.html'
+      - 'preview/_headers'
+      - 'preview/assets/social/**'
+      - '.github/workflows/check-forest-seo.yml'
+permissions:
+  contents: read
+jobs:
+  seo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify production metadata and preview isolation
+        run: node --test tests/forest-seo.test.mjs
