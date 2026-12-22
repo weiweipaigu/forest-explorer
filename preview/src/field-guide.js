@@ -127,15 +127,21 @@ export function createFieldGuide({button,getEntries,total}){
   button.setAttribute('aria-expanded','true');
   close.focus({preventScroll:true});
  });
- close.addEventListener('click',()=>dialog.close());
- dialog.addEventListener('close',()=>{
+ function dismiss(){
+  if(!dialog.open)return;
+  dialog.close();
   button.setAttribute('aria-expanded','false');
   button.focus({preventScroll:true});
- });
+ }
+ close.addEventListener('click',dismiss);
+ dialog.addEventListener('cancel',event=>{event.preventDefault();dismiss();});
  previous.addEventListener('click',()=>turn(-1));
  next.addEventListener('click',()=>turn(1));
  dialog.addEventListener('keydown',event=>{
   if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+  if(event.key==='Escape'){
+   event.preventDefault();event.stopPropagation();dismiss();return;
+  }
   if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
    event.preventDefault();event.stopPropagation();
    turn(event.key==='ArrowLeft'?-1:1);
@@ -145,7 +151,7 @@ export function createFieldGuide({button,getEntries,total}){
  dialog.addEventListener('click',event=>{
   if(event.target!==dialog||event.detail===0)return;
   const rect=dialog.getBoundingClientRect();
-  if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)dialog.close();
+  if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)dismiss();
  });
  return {isOpen:()=>dialog.open,refresh};
 }
