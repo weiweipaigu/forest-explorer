@@ -26,15 +26,25 @@ export function start(){
  updateCount();
  let pos={...spawn},path=[],keys=new Set(),angle=.35,follow=new THREE.Vector3(pos.x,1,pos.z),last=performance.now(),time=0,seen=null,stopped=false;
  const minimap=createMinimap();
+ const helpPanel=document.getElementById('help-panel'),helpButton=document.getElementById('help-toggle'),helpClose=document.getElementById('help-close');
+ document.getElementById('help-total').textContent=total;
  const guideButton=document.getElementById('guide-toggle');
  const guide=createFieldGuide({button:guideButton,total,exploreHref:'https://explore.weiweipaigu.com/',getEntries:()=>collection.ids().map(id=>speciesById.get(id)),onReset(){collection.clear();updateCount();returnToEntrance();minimap.close();guide.refresh();}});
  guideButton.disabled=false;
 
  const offset=new THREE.Vector3(),ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3(),pointer=new THREE.Vector2();
  const marker=new THREE.Mesh(new THREE.RingGeometry(.18,.24,24),new THREE.MeshBasicMaterial({color:0xffefbb,side:THREE.DoubleSide}));marker.rotation.x=-Math.PI/2;marker.visible=false;scene.add(marker);
- guideButton.addEventListener('click',()=>{keys.clear();path=[];marker.visible=false;});
+ function pauseMovement(){keys.clear();path=[];marker.visible=false;}
+ guideButton.addEventListener('click',pauseMovement);
+ const overlayOpen=()=>guide.isOpen()||helpPanel.open;
+ function dismissHelp(){if(!helpPanel.open)return;helpPanel.close();helpButton.setAttribute('aria-expanded','false');helpButton.focus({preventScroll:true});}
+ helpButton.addEventListener('click',()=>{pauseMovement();helpPanel.querySelector('.help-body').scrollTop=0;helpPanel.showModal();helpButton.setAttribute('aria-expanded','true');helpClose.focus({preventScroll:true});});
+ helpClose.addEventListener('click',dismissHelp);
+ helpPanel.addEventListener('cancel',e=>{e.preventDefault();dismissHelp();});
+ helpPanel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dismissHelp();}});
+ helpButton.disabled=false;
  function view(){const dist=camera.aspect<1?15:18;offset.set(Math.sin(angle)*dist,dist*.95,Math.cos(angle)*dist);camera.position.copy(follow).add(offset);camera.lookAt(follow);}
- function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/Math.max(1,innerHeight);camera.fov=camera.aspect<1?49:38;camera.updateProjectionMatrix();view();if(guide.isOpen())renderer.render(scene,camera);}
+ function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/Math.max(1,innerHeight);camera.fov=camera.aspect<1?49:38;camera.updateProjectionMatrix();view();if(overlayOpen())renderer.render(scene,camera);}
  // Only foreground foliage intersecting the sightline to a nearby observation is faded.
  const sightRay=new THREE.Raycaster(),sightTarget=new THREE.Vector3(),sightDir=new THREE.Vector3();
  const foliage=habitat.occluders.map(root=>{const mats=[];root.traverse(obj=>{if(obj.isMesh){const copy=m=>{const c=m.clone();mats.push(c);return c;};obj.material=Array.isArray(obj.material)?obj.material.map(copy):copy(obj.material);}});return {root,mats,alpha:1};});
@@ -71,7 +81,7 @@ export function start(){
   for(const f of foliage){const target=blocked.has(f)?.18:1;f.alpha+=(target-f.alpha)*Math.min(1,dt*12);if(Math.abs(f.alpha-target)<.01)f.alpha=target;for(const m of f.mats){const transparent=f.alpha<.99;if(m.transparent!==transparent){m.transparent=transparent;m.needsUpdate=true;}m.opacity=f.alpha;m.depthWrite=!transparent;}}
  }
  const movementKeys=new Set(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d']);
- addEventListener('keydown',e=>{if(guide.isOpen())return;const k=e.key.toLowerCase();if(movementKeys.has(k)){e.preventDefault();keys.add(k);path=[];marker.visible=false;}});
+ addEventListener('keydown',e=>{if(overlayOpen())return;const k=e.key.toLowerCase();if(movementKeys.has(k)){e.preventDefault();keys.add(k);path=[];marker.visible=false;}});
  addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();path=[];marker.visible=false;});document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();path=[];marker.visible=false;}last=performance.now();});
  renderer.domElement.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(habitat.grounds,false);if(hits.length)hit.copy(hits[0].point);else if(!ray.ray.intersectPlane(plane,hit))return;keys.clear();path=pathTo(pos,{x:hit.x,z:hit.z});if(path.length){const dest=path[path.length-1];marker.position.set(dest.x,.11+groundHeight(dest.x,dest.z),dest.z);marker.visible=true;status.textContent='沿著可行走的地面探索';}else{marker.visible=false;status.textContent='這裡無法直接抵達，試試附近步道。';}});
  document.getElementById('turn').onclick=()=>{angle+=Math.PI/8;};
@@ -79,7 +89,7 @@ export function start(){
  document.getElementById('reset').onclick=returnToEntrance;
  document.getElementById('close-note').onclick=()=>{note.hidden=true;};
  stage.append(renderer.domElement);resize();addEventListener('resize',resize);
- function frame(now){if(stopped)return;const dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;if(document.hidden||guide.isOpen())return;time+=dt;let dx=0,dz=0;const forward=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0),right=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0);
+ function frame(now){if(stopped)return;const dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;if(document.hidden||overlayOpen())return;time+=dt;let dx=0,dz=0;const forward=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0),right=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0);
  if(forward||right){dx=-Math.sin(angle)*forward+Math.cos(angle)*right;dz=-Math.cos(angle)*forward-Math.sin(angle)*right;const n=Math.hypot(dx,dz);dx=dx/n*WALK_SPEED*dt;dz=dz/n*WALK_SPEED*dt;}else if(path.length){const p=path[0],x=p.x-pos.x,z=p.z-pos.z,d=Math.hypot(x,z);if(d<.08){path.shift();if(!path.length)marker.visible=false;}else{const step=Math.min(d,WALK_SPEED*dt);dx=x/d*step;dz=z/d*step;}}
  const next=stepPosition(pos,dx,dz),mx=next.x-pos.x,mz=next.z-pos.z,moving=Math.hypot(mx,mz)>.0001;if(path.length&&!moving&&(Math.abs(dx)+Math.abs(dz)>.001)){path=[];marker.visible=false;}pos=next;audio.update(pos,moving,Math.hypot(mx,mz));hero.group.position.set(pos.x,surfaceHeight(pos.x,pos.z),pos.z);hero.update(time,moving,mx,mz);follow.lerp(new THREE.Vector3(pos.x,1+groundHeight(pos.x,pos.z),pos.z),1-Math.exp(-6*dt));view();fitShadow(lights,follow);const zone=zones.reduce((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)<Math.hypot(b.x-pos.x,b.z-pos.z)?a:b);document.getElementById('zone-name').textContent=zone.title;minimap.update(pos,zone.title);habitat.update(time,pos);scene.updateMatrixWorld(true);fauna.update(time,pos);updateSightlines(dt);
  const near=observations.filter(o=>Math.hypot(o.x-pos.x,o.z-pos.z)<1.45).sort((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)-Math.hypot(b.x-pos.x,b.z-pos.z))[0];if(near&&seen!==near.id){showNote(near);}if(!near){seen=null;note.hidden=true;}

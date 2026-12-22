@@ -42,7 +42,7 @@ try{
   await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
   await call('Emulation.setTouchEmulationEnabled',{enabled:mobile});
   await call('Page.navigate',{url:base+'?qa='+label});
-  let status;for(let i=0;i<100;i++){await sleep(300);status=await evalJS("({stage:window.forestStage,status:document.getElementById('status')?.textContent,canvas:!!document.querySelector('#stage canvas'),hidden:document.getElementById('fallback')?.hidden})").catch(()=>null);if(status?.stage==='渲染完成'&&status.hidden)break;if(status?.status?.includes('Forest 0.4.2｜'))break;}
+  let status;for(let i=0;i<100;i++){await sleep(300);status=await evalJS("({stage:window.forestStage,status:document.getElementById('status')?.textContent,canvas:!!document.querySelector('#stage canvas'),hidden:document.getElementById('fallback')?.hidden})").catch(()=>null);if(status?.stage==='渲染完成'&&status.hidden)break;if(status?.status?.includes('Forest 0.4.3｜'))break;}
   console.log(label,JSON.stringify(status));await capture(label+'-initial');assert.equal(status?.stage,'渲染完成',JSON.stringify(status));assert.ok(status.canvas&&status.hidden);
   const home=await evalJS("(async()=>{const a=document.querySelector('#home-link'),image=a.querySelector('img');await image.decode();const r=a.getBoundingClientRect(),h=document.querySelector('header').getBoundingClientRect();return {url:a.href,target:a.target,fit:r.top>=0&&r.right<=innerWidth&&r.left>=h.right&&r.height>=44&&r.width>=44,photo:image.naturalWidth};})()");
   assert.deepEqual(home,{url:'https://www.weiweipaigu.com/',target:'',fit:true,photo:385},'home logo has a clear target and fits without HUD overlap');
@@ -86,6 +86,12 @@ try{
    await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
    await sleep(250);
   }
+  await press('help-toggle');
+  const help=await evalJS("(()=>{const d=document.querySelector('#help-panel'),r=d.getBoundingClientRect(),t=d.textContent;return {open:d.open,fit:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,copy:['WASD','小地圖','重置探索紀錄','製作者：瑋瑋老師','享受這個小遊戲'].every(x=>t.includes(x)),total:document.querySelector('#help-total').textContent};})()");
+  assert.deepEqual(help,{open:true,fit:true,copy:true,total:'25'},'help fits and describes controls, collection, reset and maker');
+  await capture(label+'-help');
+  await press('help-close');
+  assert.ok(await evalJS("!document.querySelector('#help-panel').open&&document.activeElement.id==='help-toggle'"),'help closes and restores focus');
   const photos=await evalJS("(async()=>{const {species}=await import('./src/species-data.js?v=040');const entries=Object.values(species).filter(s=>s.photo);const result=await Promise.all(entries.map(s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth>0);i.onerror=()=>r(false);i.src=s.photo;})));return {count:entries.length,ok:result.filter(Boolean).length};})()");
   assert.deepEqual(photos,{count:25,ok:25});
   assert.match(await evalJS("document.getElementById('species-count').textContent"),/0 \/ 25/);
@@ -184,5 +190,5 @@ try{
  let photoCredits;for(let i=0;i<30;i++){await sleep(100);photoCredits=await evalJS("({count:document.querySelectorAll('#credits li').length,beetle:document.querySelector('#beetle')?.textContent,license:!!document.querySelector('#beetle a[href^=\"https://creativecommons.org/\"]')})").catch(()=>null);if(photoCredits?.count===8)break;}
  assert.equal(photoCredits?.count,8);assert.match(photoCredits.beetle,/館藏標本/);assert.ok(photoCredits.license);
  assert.deepEqual(errors,[],'uncaught browser errors');
- console.log('Browser smoke passed: desktop/mobile WebGL, 25 model renders and photos, minimap, compact controls, field guide reset, home/Explore links and first-gesture audio.');
+ console.log('Browser smoke passed: desktop/mobile WebGL, 25 model renders and photos, minimap, compact controls, field guide reset, home/Explore links, help page and first-gesture audio.');
 }finally{ws?.close();chrome.kill();server.close();await sleep(300);await rm(profile,{recursive:true,force:true}).catch(()=>{});}
