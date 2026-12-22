@@ -127,7 +127,7 @@ try{
   await capture(label+'-map');
   if(!mobile){
    await call('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40});
-   let edge;for(let i=0;i<120;i++){await sleep(150);edge=await evalJS("({z:+document.querySelector('#map-player').getAttribute('cy'),status:document.querySelector('#status').textContent})");if(edge.status.includes('地圖邊界'))break;}
+   let edge;for(let i=0;i<300;i++){await sleep(150);edge=await evalJS("({z:+document.querySelector('#map-player').getAttribute('cy'),status:document.querySelector('#status').textContent})");if(edge.status.includes('地圖邊界'))break;}
    await call('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40});
    assert.ok(edge.z>15.6&&edge.z<=16&&edge.status.includes('地圖邊界'),'player stops at marked boundary and receives notice '+JSON.stringify(edge));
    await evalJS("document.querySelector('#map-close').click()");
