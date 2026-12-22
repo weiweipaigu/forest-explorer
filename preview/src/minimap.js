@@ -1,4 +1,4 @@
-import {approachTrails,bounds,entrancePath,landmarks,spawn,stream,trails,trees} from './scene-data.js?v=039';
+import {approachTrails,bounds,entrancePath,landmarks,spawn,stream,trails,trees} from './scene-data.js?v=040';
 
 const NS='http://www.w3.org/2000/svg';
 
@@ -48,6 +48,6 @@ export function createMinimap(){
  }
  toggle.addEventListener('click',()=>setOpen(panel.hidden));
  close.addEventListener('click',()=>setOpen(false));
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();setOpen(false);}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden&&!document.querySelector('dialog[open]')){e.preventDefault();setOpen(false);}});
  return {update(pos,title){latest=pos;zone=title;if(!panel.hidden)render();}};
 }
