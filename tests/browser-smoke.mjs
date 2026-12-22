@@ -42,7 +42,7 @@ try{
   await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
   await call('Emulation.setTouchEmulationEnabled',{enabled:mobile});
   await call('Page.navigate',{url:base+'?qa='+label});
-  let status;for(let i=0;i<100;i++){await sleep(300);status=await evalJS("({stage:window.forestStage,status:document.getElementById('status')?.textContent,canvas:!!document.querySelector('#stage canvas'),hidden:document.getElementById('fallback')?.hidden})").catch(()=>null);if(status?.stage==='渲染完成'&&status.hidden)break;if(status?.status?.includes('Forest 0.4.3｜'))break;}
+  let status;for(let i=0;i<100;i++){await sleep(300);status=await evalJS("({stage:window.forestStage,status:document.getElementById('status')?.textContent,canvas:!!document.querySelector('#stage canvas'),hidden:document.getElementById('fallback')?.hidden})").catch(()=>null);if(status?.stage==='渲染完成'&&status.hidden)break;if(status?.status?.includes('Forest 0.4.4｜'))break;}
   console.log(label,JSON.stringify(status));await capture(label+'-initial');assert.equal(status?.stage,'渲染完成',JSON.stringify(status));assert.ok(status.canvas&&status.hidden);
   const home=await evalJS("(async()=>{const a=document.querySelector('#home-link'),image=a.querySelector('img');await image.decode();const r=a.getBoundingClientRect(),h=document.querySelector('header').getBoundingClientRect();return {url:a.href,target:a.target,fit:r.top>=0&&r.right<=innerWidth&&r.left>=h.right&&r.height>=44&&r.width>=44,photo:image.naturalWidth};})()");
   assert.deepEqual(home,{url:'https://www.weiweipaigu.com/',target:'',fit:true,photo:385},'home logo has a clear target and fits without HUD overlap');
@@ -123,7 +123,17 @@ try{
   assert.ok(map.visible&&map.inside&&map.expanded==='true','map opened and fits');
   if(mobile)assert.ok(map.underHeader,'mobile map below header');
   assert.deepEqual([map.x,map.z],[0,8],'reset marker uses real spawn');
+  assert.ok(await evalJS("document.querySelector('#map-boundary').getAttribute('stroke-dasharray') && document.querySelector('.map-legend').textContent.includes('棕色虛線：邊界')"),'true perimeter visibly marked on minimap');
   await capture(label+'-map');
+  if(!mobile){
+   await call('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40});
+   let edge;for(let i=0;i<120;i++){await sleep(150);edge=await evalJS("({z:+document.querySelector('#map-player').getAttribute('cy'),status:document.querySelector('#status').textContent})");if(edge.status.includes('地圖邊界'))break;}
+   await call('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40});
+   assert.ok(edge.z>15.6&&edge.z<=16&&edge.status.includes('地圖邊界'),'player stops at marked boundary and receives notice '+JSON.stringify(edge));
+   await evalJS("document.querySelector('#map-close').click()");
+   await capture('desktop-boundary');
+   await evalJS("document.querySelector('#reset').click();document.querySelector('#map-toggle').click();");
+  }
   await call('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowUp',code:'ArrowUp',windowsVirtualKeyCode:38});
   let newZ=8;for(let i=0;i<30;i++){await sleep(100);newZ=await evalJS("+document.querySelector('#map-player').getAttribute('cy')");if(newZ<7.75)break;}
   await call('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowUp',code:'ArrowUp',windowsVirtualKeyCode:38});
