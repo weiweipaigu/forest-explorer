@@ -1,5 +1,5 @@
 import {modelIds} from './model-ids.js?v=039';
-import {species} from './species-data.js?v=038';
+import {species} from './species-data.js?v=040';
 export const palette={ground:'#a5ac83',path:'#d8bd90',water:'#609e99',trunk:'#79583e',leaf:['#40664b','#6c8956','#8c9e63']};
 export const spawn={x:0,z:8};
 export const bounds={minX:-50,maxX:50,minZ:-84,maxZ:16};

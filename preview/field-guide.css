@@ -1,0 +1,129 @@
+/* Forest field guide: an inset book, two facing pages even on a narrow phone. */
+#field-guide {
+ --guide-ink:#293b2d;
+ --guide-edge:#b1aa87;
+ box-sizing:border-box;
+ width:min(680px,calc(100% - 32px));
+ max-width:none;
+ max-height:calc(100vh - 24px);
+ max-height:calc(100dvh - max(24px,env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+ margin:auto;
+ border:1px solid #a8a780;
+ padding:0;
+ border-radius:14px;
+ background:#f6edda;
+ color:var(--guide-ink);
+ box-shadow:0 16px 44px #1e2e25a0;
+ overflow:hidden;
+}
+#field-guide[open] {display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#field-guide::backdrop {background:#26342bb5}
+#field-guide [hidden] {display:none!important}
+.field-guide__header {
+ display:flex;
+ gap:8px;
+ align-items:center;
+ padding:12px 16px;
+ border-bottom:1px solid #cfc6a6;
+ background:#f9f2e2;
+}
+.field-guide__header h2 {margin:0;font-size:1.25rem;line-height:1.2;font-weight:750}
+.field-guide__count {
+ padding:4px 8px;
+ background:#e5ebd7;
+ border:1px solid #d3dbc3;
+ border-radius:20px;
+ color:#385443;
+ font-size:.78rem;
+ white-space:nowrap;
+ font-variant-numeric:tabular-nums;
+}
+#field-guide .field-guide__close {margin-left:auto;white-space:nowrap}
+.field-guide__reading {overflow:auto;overscroll-behavior:contain;padding:14px 16px}
+.field-guide__empty {text-align:center;padding:32px 12px;margin:0;line-height:1.65;color:#3f5342}
+.field-guide__book {
+ display:grid;
+ grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);
+ margin:0;
+ background:#fdf6e6;
+ border:1px solid var(--guide-edge);
+ border-radius:8px;
+ overflow:hidden;
+}
+.field-guide__photo-page {
+ transform-origin:right center;
+ min-width:0;
+ margin:0;
+ padding:14px;
+ background:linear-gradient(90deg,#f7efda,#f9f2de 89%,#e9dcbf);
+ border-right:1px solid var(--guide-edge);
+}
+.field-guide__photo {
+ display:block;
+ box-sizing:border-box;
+ width:100%;
+ height:auto;
+ aspect-ratio:4/3;
+ object-fit:contain;
+ background:#e8e5d2;
+ border:1px solid #d5ceb1;
+ border-radius:6px;
+}
+.field-guide__unavailable {
+ display:grid;
+ place-items:center;
+ min-height:64px;
+ margin:0;
+ padding:7px;
+ background:#e8e5d2;
+ color:#455647;
+ font-size:.75rem;
+ text-align:center;
+}
+.field-guide__caption {
+ display:flex;
+ flex-wrap:wrap;
+ column-gap:8px;
+ margin-top:5px;
+ color:#485747;
+ font-size:.70rem;
+ line-height:1.35;
+ overflow-wrap:anywhere;
+}
+.field-guide__link {color:#31563d;text-decoration:underline;text-underline-offset:2px}
+.field-guide__text-page {
+ transform-origin:left center;
+ min-width:0;
+ padding:16px 14px 16px 17px;
+ background:linear-gradient(90deg,#eee2c9 0%,#fff8e8 11px);
+ overflow-wrap:anywhere;
+}
+.field-guide__text-page h3 {margin:0;font-size:1.16rem;line-height:1.25}
+.field-guide__scientific {margin:4px 0 10px;color:#4c6353;font-style:italic;font-size:.79rem;line-height:1.4}
+.field-guide__copy {margin:8px 0 0;line-height:1.55;font-size:.96rem;white-space:pre-line}
+.field-guide__controls {
+ display:grid;
+ grid-template-columns:auto minmax(0,1fr) auto;
+ align-items:center;
+ gap:6px;
+ border-top:1px solid #cfc6a6;
+ padding:8px 16px;
+ background:#f9f2e2;
+}
+#field-guide button {min-width:44px;min-height:44px;color:var(--guide-ink)}
+#field-guide button:disabled {background:#ece9d9;color:#657267;border-color:#bdbdad}
+.field-guide__page {text-align:center;font-size:.80rem;font-variant-numeric:tabular-nums}
+@media (max-width:460px) {
+ #field-guide {width:calc(100% - 20px)}
+ .field-guide__header {padding:7px 8px;gap:5px}
+ .field-guide__header h2 {font-size:1.03rem}
+ .field-guide__count {padding:3px 6px;font-size:.73rem}
+ .field-guide__reading {padding:8px}
+ .field-guide__book {grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+ .field-guide__photo-page {padding:8px 7px 8px 6px}
+ .field-guide__text-page {padding:8px 8px 8px 9px}
+ .field-guide__text-page h3 {font-size:1rem}
+ .field-guide__scientific {margin-bottom:6px;font-size:.72rem}
+ .field-guide__copy {font-size:.88rem}
+ .field-guide__controls {padding:6px 8px}
+}

@@ -73,3 +73,33 @@ test('all wildlife has a rendered kind and both fungi have their own habitat mod
 test('tree frog is perched on an existing tree away from the lotus pond',()=>{const o=wildlife.find(o=>o.id==='treefrog');assert.ok(o.target.y>=2);assert.ok(trees.some(([x,z])=>x===o.target.x&&z===o.target.z));assert.ok(Math.hypot(o.x-landmarks.pond.x,o.z-landmarks.pond.z)>15);});
 test('new species have distinct observable animation rather than static generic sway',()=>{for(const id of modelIds){const poses=Array.from({length:80},(_,i)=>wildlifePose(id,i/10,2));const span=k=>Math.max(...poses.map(p=>p[k]))-Math.min(...poses.map(p=>p[k]));assert.ok(Math.max(span('x'),span('y'),span('z'),span('turn'),span('wing'),span('sway'))>.12,id);}});
 test('moth card has corrected taxon and no long tail claim',()=>{assert.equal(species.moth.scientific,'Rinaca thibeta okurai');assert.equal(species.moth.photo,'./assets/species/moth.webp');});
+
+import {COLLECTION_KEY,createCollection} from '../preview/src/collection.js';
+import {WALK_SPEED} from '../preview/src/movement.js';
+test('collection remembers unique species in discovery order after reload',()=>{
+ const map=new Map();
+ const local={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
+ const source=['stick','bird','beetle'];
+ const first=createCollection(source,local);
+ assert.deepEqual(first.ids(),[]);
+ assert.equal(first.add('bird'),true);
+ assert.equal(first.add('habitat-bridge'),false);
+ assert.equal(first.add('stick'),true);
+ assert.equal(first.add('bird'),false);
+ assert.deepEqual(createCollection(source,local).ids(),['bird','stick']);
+ assert.equal(map.get(COLLECTION_KEY),'["bird","stick"]');
+});
+test('collection ignores stale IDs and works when storage is blocked',()=>{
+ const blocked={getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}};
+ const first=createCollection(['stick'],blocked);assert.equal(first.add('stick'),true);
+ assert.deepEqual(first.ids(),['stick']);
+ const stale={getItem:()=>JSON.stringify(['stick','unrecognized','stick',8])};
+ assert.deepEqual(createCollection(['stick'],stale).ids(),['stick']);
+});
+test('walk speed is nudged about eleven percent and descriptions preserve reviewed text',()=>{
+ assert.equal(WALK_SPEED,3.55);
+ assert.equal(species.grasshopper.text,'台灣最大的原生種蝗蟲，踢你一腳，能在手上打好幾個洞，專治手賤。');
+ assert.equal(species.pheasant.text,'藍大雞，不是$1000背面的那隻，那是帝雉。');
+ assert.match(species.bitterling.text,/真是好蚌。$/);
+ assert.equal(species.damselfly.text,'幼蟲生活在水中，成蟲常在溪畔植物上停棲。');
+});

@@ -4,7 +4,7 @@ export const species = {
     "kind": "stick",
     "title": "雙色皮竹節蟲",
     "scientific": "Phraortes bicolor",
-    "text": "喜歡潮濕的林下環境，以植物葉片為食。雄蟲可呈紅褐色，與細長的枝條相似。",
+    "text": "低海拔山區夜間常見的竹節蟲，模仿樹枝的能力一流！",
     "source": "https://www.ntsec.edu.tw/science/detail.aspx?a=21&cat=75&sid=2361",
     "image": "./assets/species/stick.svg"
   },
@@ -20,7 +20,7 @@ export const species = {
     "kind": "beetle",
     "title": "黃尾放屁蟲",
     "scientific": "Pheropsophus occipitalis",
-    "text": "這類步甲遭遇威脅時，能從腹部末端噴出刺激性分泌物防禦。觀察時不要徒手捕捉。",
+    "text": "這類步甲遭遇威脅時，能從腹部末端噴出刺激性分泌物防禦。切勿手賤：）",
     "source": "https://www.7stareco.org.tw/eco/detail-animal.php?id=171",
     "image": "./assets/species/beetle.svg"
   },
@@ -32,30 +32,30 @@ export const species = {
     "source": "https://biodiv.gov.taipei/page/additional/show.aspx?num=583&page=74",
     "image": "./assets/species/butterfly.svg"
   },
- "bird":{"kind":"bird","title":"台灣紫嘯鶇","scientific":"Myophonus insularis","text":"臺灣特有種，常見於山區溪流附近。深藍紫色羽毛與響亮的鳴聲，是觀察時可以留意的特徵。","image":"https://weiweipaigu.com/assets/02_Wildlife/wildlife-03.webp","imageCredit":"瑋瑋老師的撒野記事錄・既有圖鑑"},
+ "bird":{"kind":"bird","title":"台灣紫嘯鶇","scientific":"Myophonus insularis","text":"臺灣特有種，常見於山區溪流附近。深藍紫色羽毛與腳踏車煞車般的鳴聲，是觀察時可以留意的特徵。","image":"https://weiweipaigu.com/assets/02_Wildlife/wildlife-03.webp","imageCredit":"瑋瑋老師的撒野記事錄・既有圖鑑"},
  "marten":{"kind":"marten","title":"黃喉貂","scientific":"Martes flavigula","text":"善於在林地與樹上活動的食肉目哺乳類，具有醒目的黃色喉胸部與長尾。遇見時請保持距離，讓牠自由活動。","image":"https://weiweipaigu.com/assets/02_Wildlife/wildlife-11.webp","imageCredit":"瑋瑋老師的撒野記事錄・既有圖鑑"}
 };
 
 // Forest 0.3.5 provisional educational text; photographs pending verification unless already on HOME.
-species["bluebottle"]={"title":"青帶鳳蝶","scientific":"Graphium sarpedon","text":"常在林緣與花叢活動，雄蝶有時在潮濕地面吸水。"};
-species["grasshopper"]={"title":"台灣大蝗","scientific":"Chondracris rosea","text":"以植物葉片為食，粗壯後腿能協助跳躍逃離危險。"};
-species["spider"]={"title":"大木林蜘蛛","scientific":"Trichonephila pilipes","text":"雌蛛在林間架設大型圓網，利用絲線捕捉飛行昆蟲。"};
-species["moth"]={"title":"大綠目天蠶蛾","scientific":"Rinaca thibeta okurai","text":"前、後翅各有一枚醒目的眼斑，翅面具有褐色波狀細紋，沒有水青蛾般的長尾突。","source":"https://dearlep.tw/species/444571","image":"https://weiweipaigu.com/assets/02_Wildlife/wildlife-04.webp","imageCredit":"瑋瑋老師的撒野記事錄・既有圖鑑"};
-species["rhinoceros"]={"title":"獨角仙","scientific":"Trypoxylus dichotomus","text":"幼蟲在腐植質中生活，雄成蟲利用頭角與其他雄蟲競爭。"};
-species["millipede"]={"title":"馬陸","scientific":"Diplopoda","text":"多數馬陸取食腐植質，有助於落葉分解。"};
-species["stag"]={"title":"扁鍬形蟲","scientific":"Dorcus titanus","text":"雄蟲的大顎可用於競爭，幼蟲多在腐朽木材中發育。"};
+species["bluebottle"]={"title":"青帶鳳蝶","scientific":"Graphium sarpedon","text":"常在林緣與花叢活動，雄蝶有時在潮濕地面吸水。飛得很快，幼蟲喜歡吃樟樹。"};
+species["grasshopper"]={"title":"台灣大蝗","scientific":"Chondracris rosea","text":"台灣最大的原生種蝗蟲，踢你一腳，能在手上打好幾個洞，專治手賤。"};
+species["spider"]={"title":"大木林蜘蛛","scientific":"Trichonephila pilipes","text":"雌蛛在林間架設大型圓網，利用絲線捕捉飛行昆蟲，是台灣最大的結網蜘蛛。"};
+species["moth"]={"title":"大綠目天蠶蛾","scientific":"Rinaca thibeta okurai","text":"前、後翅各有一枚醒目的眼斑，翅面具有褐色波狀細紋，冬天限定。","source":"https://dearlep.tw/species/444571","image":"https://weiweipaigu.com/assets/02_Wildlife/wildlife-04.webp","imageCredit":"瑋瑋老師的撒野記事錄・既有圖鑑"};
+species["rhinoceros"]={"title":"獨角仙","scientific":"Trypoxylus dichotomus","text":"雄蟲頭上有長長的犄角，小朋友最愛，但看看就好，請不要帶走牠們。"};
+species["millipede"]={"title":"馬陸","scientific":"Diplopoda","text":"雖然被叫做千足蟲，但大多數種類都不到1000隻腳。"};
+species["stag"]={"title":"扁鍬形蟲","scientific":"Dorcus titanus","text":"台灣最常見的鍬形蟲，遇到危險時常會裝死。"};
 species["damselfly"]={"title":"中華珈蟌","scientific":"Matrona cyanoptera","text":"幼蟲生活在水中，成蟲常在溪畔植物上停棲。","image":"https://weiweipaigu.com/assets/02_Wildlife/wildlife-01.webp","imageCredit":"瑋瑋老師的撒野記事錄・既有圖鑑"};
 species["watersnake"]={"title":"韋氏水蛇（鉛色水蛇）","scientific":"Hypsiscopus wettsteini","text":"舊稱鉛色水蛇。常在水域附近活動，捕食小魚與兩棲類。","source":"https://www.tbn.org.tw/taxa/d08669ba-8e9e-4d01-b96e-4265d17bc96d"};
-species["bitterling"]={"title":"台灣石鮒","scientific":"Paratanakia himantegus","text":"與淡水蚌類有特殊繁殖關係，雌魚可將卵產入蚌體內。","source":"https://taieol.tw/pages/232197/articles"};
-species["ratsnake"]={"title":"台灣黑眉錦蛇","scientific":"Orthriophis taeniurus friesei","text":"善於攀爬，會捕食小型脊椎動物；觀察時應保持距離。"};
-species["treefrog"]={"title":"莫氏樹蛙","scientific":"Zhangixalus moltrechti","text":"趾端吸盤有助於攀附植物，繁殖時可在水域附近製作泡沫卵塊。"};
+species["bitterling"]={"title":"台灣石鮒","scientific":"Paratanakia himantegus","text":"與淡水蚌類有特殊繁殖關係，雌魚可將卵產入蚌體內，讓蚌殼保護他的寶寶，真是好蚌。","source":"https://taieol.tw/pages/232197/articles"};
+species["ratsnake"]={"title":"台灣黑眉錦蛇","scientific":"Orthriophis taeniurus friesei","text":"台灣美麗的原生種蛇類，可以長到2.5公尺以上，有一條黑色的眉線。"};
+species["treefrog"]={"title":"莫氏樹蛙","scientific":"Zhangixalus moltrechti","text":"台灣分布最廣的綠色樹蛙，肚子長得像西瓜。"};
 species["barbet"]={"title":"五色鳥","scientific":"Psilopogon nuchalis","text":"常在樹冠活動，會取食果實並利用樹洞繁殖。"};
-species["pheasant"]={"title":"藍腹鷴","scientific":"Lophura swinhoii","text":"臺灣特有鳥類，常在森林地面尋找食物。"};
-species["squirrel"]={"title":"赤腹松鼠","scientific":"Callosciurus erythraeus","text":"善於攀樹，取食果實、種子等食物。"};
+species["pheasant"]={"title":"藍腹鷴","scientific":"Lophura swinhoii","text":"藍大雞，不是$1000背面的那隻，那是帝雉。"};
+species["squirrel"]={"title":"赤腹松鼠","scientific":"Callosciurus erythraeus","text":"台灣最常見的原生種哺乳類動物之一，但常被不當餵食，產生健康問題(｡ ́︿ ̀｡)"};
 species["muntjac"]={"title":"山羌","scientific":"Muntiacus reevesi","text":"在林地活動，警戒時會發出類似犬吠的聲音。"};
 species["bat"]={"title":"台灣大蹄鼻蝠","scientific":"Hipposideros armiger terasensis","text":"利用回聲定位在夜間搜尋昆蟲，白天常在洞穴休息。"};
-species["wood"]={"title":"木耳類","scientific":"Auricularia spp.","text":"常在腐朽木材上生長，協助分解有機物。不可據此判斷食用安全。"};
-species["inkcap"]={"title":"鬼傘類","scientific":"Coprinus s.l.","text":"部分種類成熟後菌傘自溶成墨汁狀液體。不可據此判斷食用安全。"};
+species["wood"]={"title":"木耳類","scientific":"Auricularia spp.","text":"常在腐朽木材上生長，協助分解有機物。有時候也會出現在火鍋裡面。"};
+species["inkcap"]={"title":"鬼傘類","scientific":"Coprinus s.l.","text":"在枯木附近常出現的簇生鬼傘，又稱為一夜菇，子實體噴散完孢子就會溶化掉。"};
 
 // User-supplied photographs, stored locally.
 for(const id of ["barbet","spider","muntjac","bat","ratsnake","millipede","inkcap","treefrog","frog","butterfly","rhinoceros","pheasant","stick"]){species[id].photo=`./assets/species/${id}.webp`;species[id].photoCredit='使用者提供的生態照片・瑋瑋老師的撒野記事錄';}

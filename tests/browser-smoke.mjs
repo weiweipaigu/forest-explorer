@@ -25,6 +25,7 @@ try{
  const call=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;waiting.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
  await call('Runtime.enable');await call('Page.enable');
  await call('Page.addScriptToEvaluateOnNewDocument',{source:`{
+  if(location.search==='?qa=desktop'||location.search==='?qa=mobile')localStorage.removeItem('forest-explorer:discovered:v1');
   const AC=window.AudioContext;
   window.qaAudio=[];
   if(AC)window.AudioContext=new Proxy(AC,{construct(target,args){
@@ -41,7 +42,7 @@ try{
   await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
   await call('Emulation.setTouchEmulationEnabled',{enabled:mobile});
   await call('Page.navigate',{url:base+'?qa='+label});
-  let status;for(let i=0;i<100;i++){await sleep(300);status=await evalJS("({stage:window.forestStage,status:document.getElementById('status')?.textContent,canvas:!!document.querySelector('#stage canvas'),hidden:document.getElementById('fallback')?.hidden})").catch(()=>null);if(status?.stage==='渲染完成'&&status.hidden)break;if(status?.status?.includes('Forest 0.3.9｜'))break;}
+  let status;for(let i=0;i<100;i++){await sleep(300);status=await evalJS("({stage:window.forestStage,status:document.getElementById('status')?.textContent,canvas:!!document.querySelector('#stage canvas'),hidden:document.getElementById('fallback')?.hidden})").catch(()=>null);if(status?.stage==='渲染完成'&&status.hidden)break;if(status?.status?.includes('Forest 0.4.0｜'))break;}
   console.log(label,JSON.stringify(status));await capture(label+'-initial');assert.equal(status?.stage,'渲染完成',JSON.stringify(status));assert.ok(status.canvas&&status.hidden);
   const ui=await evalJS("(()=>{const css=id=>getComputedStyle(document.getElementById(id)).display;return {credits:css('header-credits'),volume:css('desktop-audio'),sound:document.querySelector('#audio-toggle').getAttribute('aria-pressed'),contexts:window.qaAudio.length};})()");
   assert.equal(ui.credits==='none',mobile,'hide copyright row on mobile only');
@@ -82,12 +83,24 @@ try{
    await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
    await sleep(250);
   }
-  const photos=await evalJS("(async()=>{const {species}=await import('./src/species-data.js?v=038');const entries=Object.values(species).filter(s=>s.photo);const result=await Promise.all(entries.map(s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth>0);i.onerror=()=>r(false);i.src=s.photo;})));return {count:entries.length,ok:result.filter(Boolean).length};})()");
+  const photos=await evalJS("(async()=>{const {species}=await import('./src/species-data.js?v=040');const entries=Object.values(species).filter(s=>s.photo);const result=await Promise.all(entries.map(s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth>0);i.onerror=()=>r(false);i.src=s.photo;})));return {count:entries.length,ok:result.filter(Boolean).length};})()");
   assert.deepEqual(photos,{count:25,ok:25});
   assert.match(await evalJS("document.getElementById('species-count').textContent"),/0 \/ 25/);
+  await press('guide-toggle');
+  assert.ok(await evalJS("document.querySelector('#field-guide').open && !document.querySelector('#guide-empty').hidden && document.querySelector('#guide-next').disabled && !document.querySelector('#guide-photo').hasAttribute('src')"),'empty guide contains no undiscovered photos');
+  await press('guide-close');
+  assert.ok(await evalJS("!document.querySelector('#field-guide').open && document.activeElement.id==='guide-toggle'"),'guide closes and restores focus');
+
   const sight=await evalJS("(()=>{const b=[...document.querySelectorAll('.sighting')].find(b=>!b.hidden&&b.getAttribute('aria-label')==='烏鴉鳳蝶');if(!b)return false;b.click();return true;})()");
   if(sight){let discovered=false;for(let i=0;i<80;i++){await sleep(150);discovered=await evalJS("!document.getElementById('observation').hidden && document.getElementById('note-title').textContent==='烏鴉鳳蝶' && document.getElementById('note-image').naturalWidth>0");if(discovered)break;}assert.ok(discovered,'observation photo did not appear');const layout=await evalJS("(()=>{const h=document.querySelector('header').getBoundingClientRect(),n=document.getElementById('observation').getBoundingClientRect(),a=document.querySelector('aside').getBoundingClientRect();return {headerBottom:h.bottom,noteTop:n.top,noteBottom:n.bottom,controlsTop:a.top};})()");if(mobile){assert.ok(layout.noteTop>=layout.headerBottom,'mobile header overlap');assert.ok(layout.noteBottom<=layout.controlsTop,'mobile controls overlap');}console.log(label,'observation layout',JSON.stringify(layout));await capture(label+'-observation');}
   else {console.log(label,'butterfly sight button outside initial camera; use keyboard/visual acceptance');}
+  if(sight){
+   await press('guide-toggle');
+   assert.equal(await evalJS("document.querySelector('#guide-species').textContent"),'烏鴉鳳蝶','detected species is automatically added to the guide');
+   assert.ok(await evalJS("JSON.parse(localStorage.getItem('forest-explorer:discovered:v1')).includes('butterfly')"),'real discovery is saved locally');
+   await capture(label+'-guide-discovery');
+   await press('guide-close');
+  }
   const hidden=await evalJS("document.querySelector('#map-panel').hidden && document.querySelector('#map-toggle').getAttribute('aria-expanded') === 'false'");
   assert.equal(hidden,true,'map starts closed');
   await evalJS("document.querySelector('#reset').click()");
@@ -110,10 +123,32 @@ try{
   assert.equal(await evalJS("document.querySelector('#map-panel').hidden && document.activeElement.id === 'map-toggle'"),true,'Escape closes and restores focus');
   const turn=await evalJS("document.getElementById('turn').click();document.getElementById('reset').click();document.getElementById('status').textContent");console.log(label,'controls',turn);
  }
+ // Simulate a returning player who had collected exactly two specimens.
+ await evalJS("localStorage.setItem('forest-explorer:discovered:v1',JSON.stringify(['beetle','bitterling']))");
+ await call('Emulation.setDeviceMetricsOverride',{width:320,height:640,deviceScaleFactor:1,mobile:true});
+ await call('Page.navigate',{url:base+'?qa=guide-return'});
+ let guideReady;for(let i=0;i<100;i++){await sleep(300);guideReady=await evalJS("window.forestStage==='渲染完成' && document.querySelector('#species-count')?.textContent.includes('2 / 25')").catch(()=>false);if(guideReady)break;}
+ assert.ok(guideReady,'collected species restore across a fresh page load');
+ await evalJS("document.querySelector('#guide-toggle').click()");
+ assert.ok(await evalJS("document.querySelector('#field-guide').open && document.querySelector('#guide-prev').disabled && !document.querySelector('#guide-next').disabled"));
+ assert.match(await evalJS("document.querySelector('.field-guide__copy').textContent"),/切勿手賤：）/);
+ await call('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+ assert.equal(await evalJS("document.querySelector('#guide-species').textContent"),'台灣石鮒');
+ assert.match(await evalJS("document.querySelector('.field-guide__copy').textContent"),/真是好蚌/);
+ assert.ok(await evalJS("document.querySelector('#guide-next').disabled && document.querySelector('#guide-page').textContent.includes('2 / 2')"),'guide stops at the last discovered species');
+ let imageReady;for(let i=0;i<30;i++){await sleep(100);imageReady=await evalJS("document.querySelector('#guide-photo').naturalWidth>0 && document.querySelector('.field-guide__link').getAttribute('href').endsWith('#bitterling')");if(imageReady)break;}
+ assert.ok(imageReady,'saved species image and license restored');
+ const book=await evalJS("(()=>{const d=document.querySelector('#field-guide').getBoundingClientRect(),p=document.querySelector('#guide-photo').getBoundingClientRect(),n=document.querySelector('#guide-species').getBoundingClientRect();return {fits:d.left>=0&&d.top>=0&&d.right<=innerWidth&&d.bottom<=innerHeight,left:p.width>0&&p.right<=n.left};})()");
+ assert.ok(book.fits&&book.left,'320px book keeps photo left and copy right');
+ await capture('mobile-320-field-guide');
+ await evalJS("document.querySelector('#guide-prev').click()");
+ assert.equal(await evalJS("document.querySelector('#guide-species').textContent"),'黃尾放屁蟲');
+ await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ assert.ok(await evalJS("!document.querySelector('#field-guide').open && document.activeElement.id==='guide-toggle'"),'Escape closes guide and restores focus');
  await call('Emulation.setDeviceMetricsOverride',{width:1600,height:1050,deviceScaleFactor:1,mobile:false});await call('Page.navigate',{url:base+'__qa_models'});await sleep(400);const atlas=await evalJS('('+renderModelAtlas.toString()+')()');assert.equal(atlas.length,25);console.log('Model atlas',JSON.stringify(atlas));const metrics=await call('Page.getLayoutMetrics');const size=metrics.cssContentSize;const sheet=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:size.width,height:size.height,scale:1}});await writeFile(resolve(out,'model-atlas.png'),Buffer.from(sheet.data,'base64'));
  await call('Page.navigate',{url:base+'photo-credits.html#beetle'});
  let photoCredits;for(let i=0;i<30;i++){await sleep(100);photoCredits=await evalJS("({count:document.querySelectorAll('#credits li').length,beetle:document.querySelector('#beetle')?.textContent,license:!!document.querySelector('#beetle a[href^=\"https://creativecommons.org/\"]')})").catch(()=>null);if(photoCredits?.count===8)break;}
  assert.equal(photoCredits?.count,8);assert.match(photoCredits.beetle,/館藏標本/);assert.ok(photoCredits.license);
  assert.deepEqual(errors,[],'uncaught browser errors');
- console.log('Browser smoke passed: desktop/mobile WebGL, 25 model renders and photos, minimap, compact controls and first-gesture audio.');
+ console.log('Browser smoke passed: desktop/mobile WebGL, 25 model renders and photos, minimap, compact controls, saved field guide and first-gesture audio.');
 }finally{ws?.close();chrome.kill();server.close();await sleep(300);await rm(profile,{recursive:true,force:true}).catch(()=>{});}
