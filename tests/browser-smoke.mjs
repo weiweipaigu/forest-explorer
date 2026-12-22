@@ -42,7 +42,7 @@ try{
   await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
   await call('Emulation.setTouchEmulationEnabled',{enabled:mobile});
   await call('Page.navigate',{url:base+'?qa='+label});
-  let status;for(let i=0;i<100;i++){await sleep(300);status=await evalJS("({stage:window.forestStage,status:document.getElementById('status')?.textContent,canvas:!!document.querySelector('#stage canvas'),hidden:document.getElementById('fallback')?.hidden})").catch(()=>null);if(status?.stage==='渲染完成'&&status.hidden)break;if(status?.status?.includes('Forest 0.4.0｜'))break;}
+  let status;for(let i=0;i<100;i++){await sleep(300);status=await evalJS("({stage:window.forestStage,status:document.getElementById('status')?.textContent,canvas:!!document.querySelector('#stage canvas'),hidden:document.getElementById('fallback')?.hidden})").catch(()=>null);if(status?.stage==='渲染完成'&&status.hidden)break;if(status?.status?.includes('Forest 0.4.1｜'))break;}
   console.log(label,JSON.stringify(status));await capture(label+'-initial');assert.equal(status?.stage,'渲染完成',JSON.stringify(status));assert.ok(status.canvas&&status.hidden);
   const ui=await evalJS("(()=>{const css=id=>getComputedStyle(document.getElementById(id)).display;return {credits:css('header-credits'),volume:css('desktop-audio'),sound:document.querySelector('#audio-toggle').getAttribute('aria-pressed'),contexts:window.qaAudio.length};})()");
   assert.equal(ui.credits==='none',mobile,'hide copyright row on mobile only');
@@ -145,10 +145,29 @@ try{
  assert.equal(await evalJS("document.querySelector('#guide-species').textContent"),'黃尾放屁蟲');
  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
  assert.ok(await evalJS("!document.querySelector('#field-guide').open && document.activeElement.id==='guide-toggle'"),'Escape closes guide and restores focus');
+ await evalJS("document.querySelector('#map-toggle').click()");
+ await call('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowUp',code:'ArrowUp',windowsVirtualKeyCode:38});
+ let movedZ=8;for(let i=0;i<30;i++){await sleep(100);movedZ=await evalJS("+document.querySelector('#map-player').getAttribute('cy')");if(movedZ<7.7)break;}
+ await call('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowUp',code:'ArrowUp',windowsVirtualKeyCode:38});
+ assert.ok(movedZ<7.7,'move the returning player away from spawn before testing reset');
+ await evalJS("document.querySelector('#map-close').click();document.querySelector('#guide-toggle').click();");
+ await evalJS("document.querySelector('#guide-reset').click()");
+ assert.ok(await evalJS("!document.querySelector('#guide-reset-panel').hidden && document.activeElement.id==='guide-reset-cancel'"));
+ assert.ok(await evalJS("document.querySelector('#species-count').textContent.includes('2 / 25')"),'opening reset prompt does not clear');
+ await capture('mobile-320-reset-confirmation');
+ await evalJS("document.querySelector('#guide-reset-cancel').click()");
+ assert.ok(await evalJS("document.querySelector('#guide-reset-panel').hidden && JSON.parse(localStorage.getItem('forest-explorer:discovered:v1')).length===2"),'cancelling keeps the old player’s collection');
+ await evalJS("localStorage.setItem('qa-other-setting','keep');document.querySelector('#guide-reset').click();document.querySelector('#guide-reset-confirm').click();");
+ assert.ok(await evalJS("!document.querySelector('#field-guide').open && document.activeElement.id==='guide-toggle' && document.querySelector('#species-count').textContent.includes('0 / 25')"),'reset closes guide and shows a fresh count');
+ assert.ok(await evalJS("localStorage.getItem('forest-explorer:discovered:v1')===null && localStorage.getItem('qa-other-setting')==='keep'"),'only collection storage is cleared');
+ await evalJS("document.querySelector('#map-toggle').click()");
+ assert.deepEqual(await evalJS("(()=>{const e=document.querySelector('#map-player');return [+e.getAttribute('cx'),+e.getAttribute('cy')];})()"),[0,8],'next player starts at the entrance');
+ await evalJS("document.querySelector('#map-close').click();document.querySelector('#guide-toggle').click();");
+ assert.ok(await evalJS("!document.querySelector('#guide-empty').hidden && document.querySelector('#guide-reset').disabled"),'fresh guide is empty');
  await call('Emulation.setDeviceMetricsOverride',{width:1600,height:1050,deviceScaleFactor:1,mobile:false});await call('Page.navigate',{url:base+'__qa_models'});await sleep(400);const atlas=await evalJS('('+renderModelAtlas.toString()+')()');assert.equal(atlas.length,25);console.log('Model atlas',JSON.stringify(atlas));const metrics=await call('Page.getLayoutMetrics');const size=metrics.cssContentSize;const sheet=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:size.width,height:size.height,scale:1}});await writeFile(resolve(out,'model-atlas.png'),Buffer.from(sheet.data,'base64'));
  await call('Page.navigate',{url:base+'photo-credits.html#beetle'});
  let photoCredits;for(let i=0;i<30;i++){await sleep(100);photoCredits=await evalJS("({count:document.querySelectorAll('#credits li').length,beetle:document.querySelector('#beetle')?.textContent,license:!!document.querySelector('#beetle a[href^=\"https://creativecommons.org/\"]')})").catch(()=>null);if(photoCredits?.count===8)break;}
  assert.equal(photoCredits?.count,8);assert.match(photoCredits.beetle,/館藏標本/);assert.ok(photoCredits.license);
  assert.deepEqual(errors,[],'uncaught browser errors');
- console.log('Browser smoke passed: desktop/mobile WebGL, 25 model renders and photos, minimap, compact controls, saved field guide and first-gesture audio.');
+ console.log('Browser smoke passed: desktop/mobile WebGL, 25 model renders and photos, minimap, compact controls, field guide reset and first-gesture audio.');
 }finally{ws?.close();chrome.kill();server.close();await sleep(300);await rm(profile,{recursive:true,force:true}).catch(()=>{});}

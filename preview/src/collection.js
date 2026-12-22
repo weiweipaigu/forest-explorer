@@ -9,6 +9,10 @@ export function createCollection(ids,storage){
  }catch{/* Private mode or invalid saved data: start clean. */}
  return {
   ids:()=>[...discovered],
+  clear(){
+   discovered.clear();
+   try{storage?.removeItem(COLLECTION_KEY);}catch{/* Reset the current session even when storage is blocked. */}
+  },
   add(id){
    if(!known.has(id)||discovered.has(id))return false;
    discovered.add(id);

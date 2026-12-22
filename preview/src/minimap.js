@@ -1,4 +1,4 @@
-import {approachTrails,bounds,entrancePath,landmarks,spawn,stream,trails,trees} from './scene-data.js?v=040';
+import {approachTrails,bounds,entrancePath,landmarks,spawn,stream,trails,trees} from './scene-data.js?v=041';
 
 const NS='http://www.w3.org/2000/svg';
 
@@ -41,13 +41,13 @@ export function createMinimap(){
   if(x!==drawnX||z!==drawnZ){marker.setAttribute('cx',x);marker.setAttribute('cy',z);drawnX=x;drawnZ=z;}
   if(zone!==drawnZone){location.textContent='目前位置：'+zone;drawnZone=zone;}
  }
- function setOpen(open){
+ function setOpen(open,restoreFocus=true){
   panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
   if(open){render();close.focus({preventScroll:true});}
-  else toggle.focus({preventScroll:true});
+  else if(restoreFocus)toggle.focus({preventScroll:true});
  }
  toggle.addEventListener('click',()=>setOpen(panel.hidden));
  close.addEventListener('click',()=>setOpen(false));
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden&&!document.querySelector('dialog[open]')){e.preventDefault();setOpen(false);}});
- return {update(pos,title){latest=pos;zone=title;if(!panel.hidden)render();}};
+ return {close(){if(!panel.hidden)setOpen(false,false);},update(pos,title){latest=pos;zone=title;if(!panel.hidden)render();}};
 }

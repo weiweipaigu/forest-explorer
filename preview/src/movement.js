@@ -1,4 +1,4 @@
-import {bounds,stream,trees,logs,rocks,inPool,isRockFace} from './scene-data.js?v=040';
+import {bounds,stream,trees,logs,rocks,inPool,isRockFace} from './scene-data.js?v=041';
 export const WALK_SPEED=3.55;
 
 export function walkable(x,z){
