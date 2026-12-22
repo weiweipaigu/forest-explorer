@@ -1,0 +1,5 @@
+# Only provider-hosted copies are excluded; the real custom domain remains indexable.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
