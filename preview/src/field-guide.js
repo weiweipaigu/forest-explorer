@@ -1,5 +1,5 @@
 // Field guide overlay. Its source is the caller's ordered, discovered-only collection.
-export function createFieldGuide({button,getEntries,total,onReset}){
+export function createFieldGuide({button,getEntries,total,onReset,exploreHref}){
  const create=(tag,className,text,id)=>{
   const element=document.createElement(tag);
   if(className)element.className=className;
@@ -63,13 +63,22 @@ export function createFieldGuide({button,getEntries,total,onReset}){
  page.setAttribute('aria-atomic','true');
  controls.append(previous,page,next);
  const footer=create('div','field-guide__footer');
+ const explore=create('a','field-guide__explore','走出遊戲，去現場找牠們','guide-explore-link');
+ explore.hidden=true;
+ // A normal same-tab link, with no click handler, prefetch or tracking.
+ let exploreUrl=null;
+ try{
+  const url=new URL(exploreHref);
+  if(url.protocol==='https:'&&!url.username&&!url.password)exploreUrl=url.href;
+ }catch{/* An omitted or unusable URL leaves the link hidden. */}
+ if(exploreUrl)explore.href=exploreUrl;
  const resetRow=create('div','field-guide__reset-row');
  const reset=create('button','field-guide__reset','重置探索紀錄','guide-reset');
  reset.type='button';
  reset.setAttribute('aria-controls',resetPanel.id);
  resetRow.hidden=true;
  resetRow.append(reset);
- footer.append(controls,resetRow);
+ footer.append(controls,explore,resetRow);
  dialog.append(header,reading,footer);
  document.body.append(dialog);
 
@@ -81,6 +90,7 @@ export function createFieldGuide({button,getEntries,total,onReset}){
   if(!count)confirming=false;
   resetPanel.hidden=!confirming;
   footer.hidden=confirming;
+  explore.hidden=!exploreUrl||confirming||total<=0||count!==total;
   resetRow.hidden=!count||typeof onReset!=='function';
   reset.disabled=resetRow.hidden;
   book.hidden=!entry||confirming;

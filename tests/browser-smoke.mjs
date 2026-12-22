@@ -42,8 +42,10 @@ try{
   await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
   await call('Emulation.setTouchEmulationEnabled',{enabled:mobile});
   await call('Page.navigate',{url:base+'?qa='+label});
-  let status;for(let i=0;i<100;i++){await sleep(300);status=await evalJS("({stage:window.forestStage,status:document.getElementById('status')?.textContent,canvas:!!document.querySelector('#stage canvas'),hidden:document.getElementById('fallback')?.hidden})").catch(()=>null);if(status?.stage==='渲染完成'&&status.hidden)break;if(status?.status?.includes('Forest 0.4.1｜'))break;}
+  let status;for(let i=0;i<100;i++){await sleep(300);status=await evalJS("({stage:window.forestStage,status:document.getElementById('status')?.textContent,canvas:!!document.querySelector('#stage canvas'),hidden:document.getElementById('fallback')?.hidden})").catch(()=>null);if(status?.stage==='渲染完成'&&status.hidden)break;if(status?.status?.includes('Forest 0.4.2｜'))break;}
   console.log(label,JSON.stringify(status));await capture(label+'-initial');assert.equal(status?.stage,'渲染完成',JSON.stringify(status));assert.ok(status.canvas&&status.hidden);
+  const home=await evalJS("(async()=>{const a=document.querySelector('#home-link'),image=a.querySelector('img');await image.decode();const r=a.getBoundingClientRect(),h=document.querySelector('header').getBoundingClientRect();return {url:a.href,target:a.target,fit:r.top>=0&&r.right<=innerWidth&&r.left>=h.right&&r.height>=44&&r.width>=44,photo:image.naturalWidth};})()");
+  assert.deepEqual(home,{url:'https://www.weiweipaigu.com/',target:'',fit:true,photo:385},'home logo has a clear target and fits without HUD overlap');
   const ui=await evalJS("(()=>{const css=id=>getComputedStyle(document.getElementById(id)).display;return {credits:css('header-credits'),volume:css('desktop-audio'),sound:document.querySelector('#audio-toggle').getAttribute('aria-pressed'),contexts:window.qaAudio.length};})()");
   assert.equal(ui.credits==='none',mobile,'hide copyright row on mobile only');
   assert.equal(ui.volume==='none',mobile,'hide software volume on mobile only');
@@ -79,6 +81,7 @@ try{
    await sleep(250);
    const fit=await evalJS("(()=>{const a=document.querySelector('aside').getBoundingClientRect(),buttons=[...document.querySelectorAll('#controls button')].map(b=>b.getBoundingClientRect());return a.right<=innerWidth&&buttons.every(r=>r.width>=44&&r.height>=44&&r.top===buttons[0].top);})()");
    assert.ok(fit,'320px phone: four single-row touch controls and no overflow');
+   assert.ok(await evalJS("(()=>{const h=document.querySelector('header').getBoundingClientRect(),a=document.querySelector('#home-link').getBoundingClientRect();return a.left>=h.right+4&&a.right<=innerWidth&&a.height>=44;})()"),'320px home link does not crowd the guide or status');
    await capture('mobile-320-compact');
    await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
    await sleep(250);
@@ -87,7 +90,7 @@ try{
   assert.deepEqual(photos,{count:25,ok:25});
   assert.match(await evalJS("document.getElementById('species-count').textContent"),/0 \/ 25/);
   await press('guide-toggle');
-  assert.ok(await evalJS("document.querySelector('#field-guide').open && !document.querySelector('#guide-empty').hidden && document.querySelector('#guide-next').disabled && !document.querySelector('#guide-photo').hasAttribute('src')"),'empty guide contains no undiscovered photos');
+  assert.ok(await evalJS("document.querySelector('#field-guide').open && !document.querySelector('#guide-empty').hidden && document.querySelector('#guide-next').disabled && document.querySelector('#guide-explore-link').hidden && !document.querySelector('#guide-photo').hasAttribute('src')"),'empty guide contains no undiscovered photos');
   await press('guide-close');
   assert.ok(await evalJS("!document.querySelector('#field-guide').open && document.activeElement.id==='guide-toggle'"),'guide closes and restores focus');
 
@@ -132,6 +135,7 @@ try{
  await evalJS("document.querySelector('#guide-toggle').click()");
  assert.ok(await evalJS("document.querySelector('#field-guide').open && document.querySelector('#guide-prev').disabled && !document.querySelector('#guide-next').disabled"));
  assert.match(await evalJS("document.querySelector('.field-guide__copy').textContent"),/切勿手賤：）/);
+ assert.ok(await evalJS("document.querySelector('#guide-explore-link').hidden"),'incomplete guide does not promote Explore');
  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
  assert.equal(await evalJS("document.querySelector('#guide-species').textContent"),'台灣石鮒');
  assert.match(await evalJS("document.querySelector('.field-guide__copy').textContent"),/真是好蚌/);
@@ -164,10 +168,21 @@ try{
  assert.deepEqual(await evalJS("(()=>{const e=document.querySelector('#map-player');return [+e.getAttribute('cx'),+e.getAttribute('cy')];})()"),[0,8],'next player starts at the entrance');
  await evalJS("document.querySelector('#map-close').click();document.querySelector('#guide-toggle').click();");
  assert.ok(await evalJS("!document.querySelector('#guide-empty').hidden && document.querySelector('#guide-reset').disabled"),'fresh guide is empty');
+ // Load all species as a returning player for the completion UI. Production has no debug unlock.
+ await evalJS("(async()=>{const {species}=await import('./src/species-data.js?v=040');localStorage.setItem('forest-explorer:discovered:v1',JSON.stringify(Object.keys(species)));})()");
+ await call('Page.navigate',{url:base+'?qa=guide-complete'});
+ let completeReady;for(let i=0;i<100;i++){await sleep(300);completeReady=await evalJS("window.forestStage==='渲染完成' && document.querySelector('#species-count')?.textContent.includes('25 / 25')").catch(()=>false);if(completeReady)break;}
+ assert.ok(completeReady,'full collection loads');
+ await evalJS("document.querySelector('#guide-toggle').click()");
+ const explore=await evalJS("(()=>{const a=document.querySelector('#guide-explore-link'),r=a.getBoundingClientRect(),d=document.querySelector('#field-guide').getBoundingClientRect();return {url:a.href,target:a.target,label:a.textContent.trim(),fits:!a.hidden&&r.left>=d.left&&r.right<=d.right&&r.bottom<=d.bottom&&r.height>=44};})()");
+ assert.deepEqual(explore,{url:'https://explore.weiweipaigu.com/',target:'',label:'走出遊戲，去現場找牠們',fits:true},'complete collection shows a same-tab Explore link on a 320px screen');
+ await capture('mobile-320-guide-complete');
+ await evalJS("document.querySelector('#guide-reset').click()");
+ assert.ok(await evalJS("document.querySelector('#guide-explore-link').hidden"),'Explore CTA does not appear during reset confirmation');
  await call('Emulation.setDeviceMetricsOverride',{width:1600,height:1050,deviceScaleFactor:1,mobile:false});await call('Page.navigate',{url:base+'__qa_models'});await sleep(400);const atlas=await evalJS('('+renderModelAtlas.toString()+')()');assert.equal(atlas.length,25);console.log('Model atlas',JSON.stringify(atlas));const metrics=await call('Page.getLayoutMetrics');const size=metrics.cssContentSize;const sheet=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:size.width,height:size.height,scale:1}});await writeFile(resolve(out,'model-atlas.png'),Buffer.from(sheet.data,'base64'));
  await call('Page.navigate',{url:base+'photo-credits.html#beetle'});
  let photoCredits;for(let i=0;i<30;i++){await sleep(100);photoCredits=await evalJS("({count:document.querySelectorAll('#credits li').length,beetle:document.querySelector('#beetle')?.textContent,license:!!document.querySelector('#beetle a[href^=\"https://creativecommons.org/\"]')})").catch(()=>null);if(photoCredits?.count===8)break;}
  assert.equal(photoCredits?.count,8);assert.match(photoCredits.beetle,/館藏標本/);assert.ok(photoCredits.license);
  assert.deepEqual(errors,[],'uncaught browser errors');
- console.log('Browser smoke passed: desktop/mobile WebGL, 25 model renders and photos, minimap, compact controls, field guide reset and first-gesture audio.');
+ console.log('Browser smoke passed: desktop/mobile WebGL, 25 model renders and photos, minimap, compact controls, field guide reset, home/Explore links and first-gesture audio.');
 }finally{ws?.close();chrome.kill();server.close();await sleep(300);await rm(profile,{recursive:true,force:true}).catch(()=>{});}

@@ -7,7 +7,7 @@ import {WALK_SPEED,stepPosition,pathTo} from './movement.js?v=041';
 import {buildWildlife} from './wildlife.js?v=041';
 import {createMinimap} from './minimap.js?v=041';
 import {createAudio} from './audio.js?v=041';
-import {createFieldGuide} from './field-guide.js?v=041';
+import {createFieldGuide} from './field-guide.js?v=042';
 import {createCollection} from './collection.js?v=041';
 const observations=[...habitatObservations,...wildlife];
 const speciesById=new Map(observations.filter(o=>o.scientific).map(o=>[o.id,o]));
@@ -27,7 +27,7 @@ export function start(){
  let pos={...spawn},path=[],keys=new Set(),angle=.35,follow=new THREE.Vector3(pos.x,1,pos.z),last=performance.now(),time=0,seen=null,stopped=false;
  const minimap=createMinimap();
  const guideButton=document.getElementById('guide-toggle');
- const guide=createFieldGuide({button:guideButton,total,getEntries:()=>collection.ids().map(id=>speciesById.get(id)),onReset(){collection.clear();updateCount();returnToEntrance();minimap.close();guide.refresh();}});
+ const guide=createFieldGuide({button:guideButton,total,exploreHref:'https://explore.weiweipaigu.com/',getEntries:()=>collection.ids().map(id=>speciesById.get(id)),onReset(){collection.clear();updateCount();returnToEntrance();minimap.close();guide.refresh();}});
  guideButton.disabled=false;
 
  const offset=new THREE.Vector3(),ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3(),pointer=new THREE.Vector2();
