@@ -115,8 +115,9 @@ test('collection ignores stale IDs and works when storage is blocked',()=>{
  const stale={getItem:()=>JSON.stringify(['stick','unrecognized','stick',8])};
  assert.deepEqual(createCollection(['stick'],stale).ids(),['stick']);
 });
-test('walk speed is nudged about eleven percent and descriptions preserve reviewed text',()=>{
- assert.equal(WALK_SPEED,3.55);
+test('walk speed is increased ten percent and descriptions preserve reviewed text',()=>{
+ assert.equal(WALK_SPEED,3.905);
+ assert.ok(Math.abs(WALK_SPEED/3.55-1.10)<1e-12);
  assert.equal(species.grasshopper.text,'台灣最大的原生種蝗蟲，踢你一腳，能在手上打好幾個洞，專治手賤。');
  assert.equal(species.pheasant.text,'藍大雞，不是$1000背面的那隻，那是帝雉。');
  assert.match(species.bitterling.text,/真是好蚌。$/);
@@ -136,4 +137,24 @@ test('confirmed exploration reset removes only this game’s collection and allo
  const blocked=createCollection(['stick'],{getItem:()=> '["stick"]',removeItem(){throw Error('blocked');}});
  blocked.clear();assert.deepEqual(blocked.ids(),[]);assert.equal(blocked.add('stick'),true);
  assert.equal(guide.add('bird'),true);
+});
+
+import {boundaryPoints,outsideBounds,treeType} from '../preview/src/map-boundary.js';
+test('all four perimeter rails follow the exact collision rectangle',()=>{
+ const p=boundaryPoints();
+ assert.equal(p.length,100);
+ assert.equal(new Set(p.map(pair=>pair.join(','))).size,p.length);
+ for(let i=0;i<p.length;i++){
+  const [x,z]=p[i],[nx,nz]=p[(i+1)%p.length];
+  assert.ok(x===bounds.minX||x===bounds.maxX||z===bounds.minZ||z===bounds.maxZ);
+  assert.ok(Math.hypot(nx-x,nz-z)<=4.001);
+  assert.ok(!outsideBounds(x,z));
+ }
+ assert.ok(outsideBounds(bounds.minX-.1,0)&&outsideBounds(bounds.maxX+.1,0)&&outsideBounds(0,bounds.minZ-.1)&&outsideBounds(0,bounds.maxZ+.1));
+});
+test('tree variation is deterministic and keeps the ancient and frog trees',()=>{
+ const types=trees.map(([x,z,k],i)=>treeType(x,z,k,i));
+ for(const t of ['broadleaf','conifer','slender'])assert.ok(types.filter(v=>v===t).length>=8,t);
+ assert.equal(treeType(-34,-40,2.5,1),'broadleaf');
+ assert.equal(treeType(-12,-21,1.5,11),'broadleaf');
 });

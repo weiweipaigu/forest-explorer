@@ -1,8 +1,9 @@
-import {bounds,stream,trees,logs,rocks,inPool,isRockFace} from './scene-data.js?v=041';
-export const WALK_SPEED=3.55;
+import {stream,trees,logs,rocks,inPool,isRockFace} from './scene-data.js?v=041';
+import {outsideBounds} from './map-boundary.js?v=044';
+export const WALK_SPEED=3.905;
 
 export function walkable(x,z){
- if(x<bounds.minX||x>bounds.maxX||z<bounds.minZ||z>bounds.maxZ)return false;
+ if(outsideBounds(x,z))return false;
  if(Math.abs(x-stream.x)<stream.width/2+.28&&!stream.bridges.some(b=>Math.abs(z-b)<=stream.bridgeHalf-.28))return false;
  if(inPool(x,z)||isRockFace(x,z))return false;
  if(trees.some(([a,b,k])=>Math.hypot(x-a,z-b)<.48*k+.3))return false;

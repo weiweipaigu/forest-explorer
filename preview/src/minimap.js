@@ -34,6 +34,7 @@ export function createMinimap(){
  }
  add('path',{d:'M 43 -79 L 40.7 -74 L 43 -75.3 L 45.3 -74 Z',fill:'#2a4937'});
  add('text',{x:43,y:-69.5,class:'map-label','text-anchor':'middle'},'北');
+ add('rect',{id:'map-boundary',x:minX,y:minZ,width:maxX-minX,height:maxZ-minZ,fill:'none',stroke:'#79573c','stroke-width':1.2,'stroke-dasharray':'2.3 1.2','pointer-events':'none'});
  const marker=add('circle',{id:'map-player',cx:spawn.x,cy:spawn.z,r:2.05,fill:'#c66024',stroke:'#fff9ea','stroke-width':1.05});
  let latest=spawn,zone='森林入口',drawnX,drawnZ,drawnZone;
  function render(){

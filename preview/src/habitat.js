@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {paperMaterial,makeCard,crossCard} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {palette as C,trees,ferns,logs,rocks,stream,groundHeight,waterHeight,landmarks,trails,approachTrails,entrancePath} from './scene-data.js?v=041';
+import {palette as C,bounds,trees,ferns,logs,rocks,stream,groundHeight,waterHeight,landmarks,trails,approachTrails,entrancePath} from './scene-data.js?v=041';
+import {boundaryPoints,treeType} from './map-boundary.js?v=044';
 export function buildHabitat(scene,paper){
  const occluders=[];const grounds=[];const materials=new Map();
  const mat=c=>{if(!materials.has(c))materials.set(c,paperMaterial({color:c,map:paper.map,normalMap:paper.normalMap}));return materials.get(c);};
@@ -10,6 +11,23 @@ export function buildHabitat(scene,paper){
  function put(proto,x,z,k=1,y=0,angle=0){const o=proto.clone(true);o.position.set(x,y+groundHeight(x,z),z);o.scale.setScalar(k);o.rotation.y=angle;scene.add(o);return o;}
  function ellipse(g,x,y,rx,ry,a,c){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,a,0,Math.PI*2);g.fill();}
  const terrainGeo=new THREE.PlaneGeometry(132,132,132,132);terrainGeo.rotateX(-Math.PI/2);terrainGeo.translate(0,0,-34);const attr=terrainGeo.attributes.position;for(let i=0;i<attr.count;i++)attr.setY(i,groundHeight(attr.getX(i),attr.getZ(i)));terrainGeo.computeVertexNormals();const colorArray=[];for(let i=0;i<attr.count;i++){const x=attr.getX(i),z=attr.getZ(i),v=attr.getY(i),c=new THREE.Color(C.ground);if(z<-38||Math.abs(x)>22){c.lerp(new THREE.Color(v>4?'#6d8259':'#819568'),Math.min(1,Math.max(.25,v/8)));if(Math.hypot(x-30,z+19)<9)c.set('#b0b879');}colorArray.push(c.r,c.g,c.b);}terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colorArray,3));const terrain=mesh(terrainGeo,C.ground,0,0,0);terrain.material=mat('#ffffff').clone();terrain.material.vertexColors=true;terrain.castShadow=false;grounds.push(terrain);
+ // Low, clearly visible paper-wood railing follows the real movement limit.
+ // A 0.7-unit outer offset keeps the hero's body from clipping through the rail.
+ // Instancing keeps the entire perimeter to two extra draw calls.
+ const margin=.7,edges=boundaryPoints().map(([x,z])=>[x+(x===bounds.minX?-margin:x===bounds.maxX?margin:0),z+(z===bounds.minZ?-margin:z===bounds.maxZ?margin:0)]),postGeo=new THREE.BoxGeometry(.19,.98,.19),railGeo=new THREE.BoxGeometry(1,.12,.12);
+ const posts=new THREE.InstancedMesh(postGeo,mat('#805d40'),edges.length);
+ const rails=new THREE.InstancedMesh(railGeo,mat('#d9be8a'),edges.length*2);
+ posts.name='map-boundary-posts';rails.name='map-boundary-rails';
+ const edgeObj=new THREE.Object3D(),edgeA=new THREE.Vector3(),edgeB=new THREE.Vector3(),edgeDelta=new THREE.Vector3(),axis=new THREE.Vector3(1,0,0);
+ for(let i=0;i<edges.length;i++){
+  const [x,z]=edges[i],[nx,nz]=edges[(i+1)%edges.length];
+  edgeObj.position.set(x,groundHeight(x,z)+.46,z);edgeObj.quaternion.identity();edgeObj.scale.set(1,1,1);edgeObj.updateMatrix();posts.setMatrixAt(i,edgeObj.matrix);
+  for(const [j,h] of [[0,.40],[1,.76]]){
+   edgeA.set(x,groundHeight(x,z)+h,z);edgeB.set(nx,groundHeight(nx,nz)+h,nz);
+   edgeDelta.subVectors(edgeB,edgeA);edgeObj.position.copy(edgeA).lerp(edgeB,.5);edgeObj.quaternion.setFromUnitVectors(axis,edgeDelta.clone().normalize());edgeObj.scale.set(edgeDelta.length(),1,1);edgeObj.updateMatrix();rails.setMatrixAt(i*2+j,edgeObj.matrix);
+  }
+ }
+ posts.computeBoundingSphere();rails.computeBoundingSphere();scene.add(posts,rails);
  // Ribbon trail follows the same elevation function used by movement.
  function ribbon(points,width,color){const verts=[],idx=[];for(let i=0;i<points.length;i++){const [x,z]=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;for(const s of [-1,1]){const px=x+s*dz/len*width/2,pz=z-s*dx/len*width/2;verts.push(px,groundHeight(px,pz)+.035,pz);}if(i){const j=i*2;idx.push(j-2,j,j-1,j-1,j,j+1);}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();const m=mesh(g,color,0,0,0);m.material=mat(color).clone();m.material.side=THREE.DoubleSide;m.castShadow=false;grounds.push(m);}
  function route(nodes,width,color){const pts=[];for(let i=1;i<nodes.length;i++){const a=nodes[i-1],b=nodes[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.6);for(let j=0;j<n;j++)pts.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n]);}pts.push(nodes[nodes.length-1]);ribbon(pts,width,color);}
@@ -40,7 +58,21 @@ export function buildHabitat(scene,paper){
  for(const bridge of stream.bridges)for(let i=0;i<9;i++){mesh(new THREE.BoxGeometry(stream.width+.8,.12,.25),'#b99768',stream.x,.09+waterHeight(bridge),bridge-1.1+i*.275);}
  const outline=[[-.45,0],[.45,0],[.55,2.3],[1.8,2.5],[2.45,3.4],[2.2,4.6],[1.1,5.45],[-.3,5.7],[-1.9,5.1],[-2.5,4],[-2,2.9],[-.45,2.2]];
  const tree=card(outline,P=>{P.fill(C.leaf[0]);const g=P.g;g.fillStyle=C.trunk;g.fillRect(-.36,0,.72,3.3);for(let i=0;i<22;i++){ellipse(g,Math.sin(i*2.4)*1.65,2.65+(i%6)*.46,.67,.39,i*.6,C.leaf[i%3]);}for(let j=0;j<4;j++){g.strokeStyle='#a38a5b';g.lineWidth=.05;g.beginPath();g.moveTo(-.22+j*.12,.2);g.lineTo(-.19+j*.12,2.1);g.stroke();}},true);
- for(const [x,z,k] of trees){const o=put(tree,x,z,k,0,(x+z)*.05);occluders.push(o);}
+ // Reuse three paper silhouettes at the existing tree coordinates.
+ const conifer=card([[-.39,0],[.39,0],[.40,1.1],[1.72,1.1],[1.12,2.1],[1.48,2.1],[.82,3.2],[1.12,3.2],[.52,4.35],[.78,4.35],[0,6.65],[-.78,4.35],[-.52,4.35],[-1.12,3.2],[-.82,3.2],[-1.48,2.1],[-1.12,2.1],[-1.72,1.1],[-.40,1.1]],P=>{
+  P.fill('#365847');const g=P.g;g.fillStyle=C.trunk;g.fillRect(-.26,0,.52,1.15);
+  for(let j=0;j<5;j++){const y=1.15+j*1.04,w=1.62-j*.27;
+   g.fillStyle=['#456952','#587c5f','#608363'][j%3];g.beginPath();g.moveTo(-w,y);g.lineTo(0,y+1.52);g.lineTo(w,y);g.lineTo(0,y+.20);g.closePath();g.fill();
+   g.strokeStyle='#9daf83';g.lineWidth=.035;for(let k=-2;k<=2;k++){g.beginPath();g.moveTo(0,y+.30);g.lineTo(k*w*.36,y+.14);g.stroke();}
+  }
+ },true);
+ const slender=card([[-.37,0],[.37,0],[.43,2.4],[1.25,2.55],[1.73,3.55],[1.61,4.65],[.92,5.55],[.32,6.13],[-.50,5.9],[-1.31,5.05],[-1.71,4.05],[-1.48,3.05],[-.43,2.4]],P=>{
+  P.fill('#63844e');const g=P.g;g.fillStyle='#866747';g.fillRect(-.29,0,.58,3.8);
+  g.strokeStyle='#a98a63';g.lineWidth=.13;for(const d of [-1,1]){g.beginPath();g.moveTo(0,2.4);g.lineTo(d*1.1,3.85);g.stroke();}
+  for(let i=0;i<20;i++)ellipse(g,Math.sin(i*2.4)*1.01,3.05+(i%7)*.39,.59,.36,i*.5,['#567943','#789956','#9cae6c'][i%3]);
+ },true);
+ const prototypes={broadleaf:tree,conifer,slender};
+ trees.forEach(([x,z,k],i)=>{const type=treeType(x,z,k,i),o=put(prototypes[type],x,z,k,0,(x+z)*.05);o.name='tree:'+type;occluders.push(o);});
  const fernPts=[[-1.45,.35],[-1.2,.9],[-.6,1.3],[-.3,1.05],[0,1.9],[.34,1.05],[.8,1.4],[1.45,.45],[.25,0],[-.25,0]];
  const fern=card(fernPts,P=>{P.fill('#416b42');const g=P.g;for(let j=-2;j<=2;j++){const a=j*.48;for(let i=1;i<=5;i++){const y=i*.25,x=Math.sin(a)*y;ellipse(g,x-.14,y,.28,.11,a+.65,'#a4ba67');ellipse(g,x+.14,y,.28,.11,a-.65,'#779a50');}}},true);
  for(const [x,z] of ferns){const o=put(fern,x,z,.7+(Math.abs(x)%3)*.1,0,x*.13);occluders.push(o);}
