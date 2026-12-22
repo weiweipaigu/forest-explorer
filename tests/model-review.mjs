@@ -17,7 +17,7 @@ export async function renderModelAtlas(){
  for(const t of ['tree:broadleaf','tree:conifer','tree:slender'])if(!countsByType[t])throw Error('missing tree '+t);
  const posts=source.getObjectByName('map-boundary-posts'),rails=source.getObjectByName('map-boundary-rails');
  if(posts?.count!==100||rails?.count!==200)throw Error('boundary rail count');
- const edgeMatrix=new THREE.Matrix4(),edgePt=new THREE.Vector3();for(let i=0;i<posts.count;i++){posts.getMatrixAt(i,edgeMatrix);edgePt.setFromMatrixPosition(edgeMatrix);if(![edgePt.x===bounds.minX,edgePt.x===bounds.maxX,edgePt.z===bounds.minZ,edgePt.z===bounds.maxZ].some(Boolean))throw Error('rail outside map edge');}
+ const edgeMatrix=new THREE.Matrix4(),edgePt=new THREE.Vector3();for(let i=0;i<posts.count;i++){posts.getMatrixAt(i,edgeMatrix);edgePt.setFromMatrixPosition(edgeMatrix);if(![edgePt.x-(bounds.minX-.7),edgePt.x-(bounds.maxX+.7),edgePt.z-(bounds.minZ-.7),edgePt.z-(bounds.maxZ+.7)].some(v=>Math.abs(v)<.001))throw Error('rail offset does not match character clearance');}
  // Test foreground/behind geometry from eight directions, without user data.
  const heroPos=new THREE.Vector3(0,0,0),testCamera=new THREE.PerspectiveCamera(38,1,.1,100);
  const makePlant=(x,y,z,w=1.5)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,3,1),new THREE.MeshBasicMaterial({transparent:true,opacity:.8,depthWrite:false}));mesh.position.set(x,y,z);mesh.castShadow=true;return mesh;};

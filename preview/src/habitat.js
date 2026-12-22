@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {paperMaterial,makeCard,crossCard} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {palette as C,trees,ferns,logs,rocks,stream,groundHeight,waterHeight,landmarks,trails,approachTrails,entrancePath} from './scene-data.js?v=041';
+import {palette as C,bounds,trees,ferns,logs,rocks,stream,groundHeight,waterHeight,landmarks,trails,approachTrails,entrancePath} from './scene-data.js?v=041';
 import {boundaryPoints,treeType} from './map-boundary.js?v=044';
 export function buildHabitat(scene,paper){
  const occluders=[];const grounds=[];const materials=new Map();
@@ -12,8 +12,9 @@ export function buildHabitat(scene,paper){
  function ellipse(g,x,y,rx,ry,a,c){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,a,0,Math.PI*2);g.fill();}
  const terrainGeo=new THREE.PlaneGeometry(132,132,132,132);terrainGeo.rotateX(-Math.PI/2);terrainGeo.translate(0,0,-34);const attr=terrainGeo.attributes.position;for(let i=0;i<attr.count;i++)attr.setY(i,groundHeight(attr.getX(i),attr.getZ(i)));terrainGeo.computeVertexNormals();const colorArray=[];for(let i=0;i<attr.count;i++){const x=attr.getX(i),z=attr.getZ(i),v=attr.getY(i),c=new THREE.Color(C.ground);if(z<-38||Math.abs(x)>22){c.lerp(new THREE.Color(v>4?'#6d8259':'#819568'),Math.min(1,Math.max(.25,v/8)));if(Math.hypot(x-30,z+19)<9)c.set('#b0b879');}colorArray.push(c.r,c.g,c.b);}terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colorArray,3));const terrain=mesh(terrainGeo,C.ground,0,0,0);terrain.material=mat('#ffffff').clone();terrain.material.vertexColors=true;terrain.castShadow=false;grounds.push(terrain);
  // Low, clearly visible paper-wood railing follows the real movement limit.
+ // A 0.7-unit outer offset keeps the hero's body from clipping through the rail.
  // Instancing keeps the entire perimeter to two extra draw calls.
- const edges=boundaryPoints(),postGeo=new THREE.BoxGeometry(.19,.98,.19),railGeo=new THREE.BoxGeometry(1,.12,.12);
+ const margin=.7,edges=boundaryPoints().map(([x,z])=>[x+(x===bounds.minX?-margin:x===bounds.maxX?margin:0),z+(z===bounds.minZ?-margin:z===bounds.maxZ?margin:0)]),postGeo=new THREE.BoxGeometry(.19,.98,.19),railGeo=new THREE.BoxGeometry(1,.12,.12);
  const posts=new THREE.InstancedMesh(postGeo,mat('#805d40'),edges.length);
  const rails=new THREE.InstancedMesh(railGeo,mat('#d9be8a'),edges.length*2);
  posts.name='map-boundary-posts';rails.name='map-boundary-rails';
