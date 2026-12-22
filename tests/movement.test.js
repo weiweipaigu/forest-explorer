@@ -52,17 +52,36 @@ test('new observation approaches do not coincide with other observations',()=>{c
 
 import {trails} from '../preview/src/scene-data.js';
 function trailDistance(x,z){let min=Infinity;for(const t of trails)for(let i=1;i<t.points.length;i++){const [ax,az]=t.points[i-1],[bx,bz]=t.points[i],dx=bx-ax,dz=bz-az,u=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));min=Math.min(min,Math.hypot(x-ax-u*dx,z-az-u*dz));}return min;}
-test('aquatic animals have animated bodies but keep the observation marker on the reachable trail',()=>{
- for(const id of ['bitterling','watersnake']){
-  const o=wildlife.find(o=>o.id===id);
-  assert.ok(o.trailMarker&&trailDistance(o.x,o.z)<1.15,id);
-  assert.ok(pathTo(spawn,o).length,id);
-  assert.ok(!inPool(o.x,o.z),id);
-  assert.ok(Math.abs(o.x-stream.x)>stream.width/2+.4,id);
-  assert.ok(Math.hypot(o.x-o.target.x,o.z-o.target.z)>2,id);
- }
+test('water snake swims inside the lotus pond while its dry observation point stays reachable',()=>{
+ const snake=wildlife.find(o=>o.id==='watersnake');
  const fish=wildlife.find(o=>o.id==='bitterling');
- assert.ok(inPool(fish.target.x,fish.target.z),'fish remains in the waterfall pool');
+ for(const o of [snake,fish]){
+  assert.ok(o.trailMarker&&pathTo(spawn,o).length,o.id);
+  assert.ok(!inPool(o.x,o.z),o.id);
+  assert.ok(Math.hypot(o.x-o.target.x,o.z-o.target.z)>2,o.id);
+ }
+ const p=landmarks.pond;
+ assert.ok(Math.hypot((snake.x-p.x)/p.rx,(snake.z-p.z)/p.rz)<1.65,'snake marker near lotus bank');
+ for(let t=0;t<30;t+=.15){
+  const q=wildlifePose('watersnake',t,3);
+  assert.ok(Math.hypot((snake.target.x+q.x-p.x)/p.rx,(snake.target.z+q.z-p.z)/p.rz)<.8);
+ }
+ assert.ok(trailDistance(fish.x,fish.z)<1.15,'fish marker stays on existing trail');
+ assert.ok(inPool(fish.target.x,fish.target.z),'fish stays in the waterfall pool');
+});
+test('the requested four land species move out of the entrance to their new habitats',()=>{
+ const found=id=>wildlife.find(o=>o.id===id);
+ const d=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+ for(const id of ['bluebottle','grasshopper','stick','beetle']){
+  const o=found(id);assert.ok(d(o,spawn)>20,id);assert.ok(pathTo(spawn,o).length,id);
+ }
+ for(const id of ['bluebottle','grasshopper']){
+  const o=found(id);assert.ok(d(o,landmarks.pond)<7,id);assert.ok(!inPool(o.x,o.z),id);
+ }
+ const stick=found('stick');assert.ok(stick.z>landmarks.pond.z+8);
+ assert.ok(trees.some(([x,z])=>Math.hypot(x-stick.target.x,z-stick.target.z)<1.4),'stick insect beside a forest tree');
+ const beetle=found('beetle');assert.ok(d(beetle.target,landmarks.cave)>landmarks.cave.r&&d(beetle.target,landmarks.cave)<10);
+ assert.ok(walkable(beetle.target.x,beetle.target.z),'beetle model on walkable ground, not the cave rock');
 });
 test('all wildlife has a rendered kind and both fungi have their own habitat model',()=>{
  assert.equal(wildlife.length,23);
@@ -102,4 +121,19 @@ test('walk speed is nudged about eleven percent and descriptions preserve review
  assert.equal(species.pheasant.text,'藍大雞，不是$1000背面的那隻，那是帝雉。');
  assert.match(species.bitterling.text,/真是好蚌。$/);
  assert.equal(species.damselfly.text,'幼蟲生活在水中，成蟲常在溪畔植物上停棲。');
+});
+
+test('confirmed exploration reset removes only this game’s collection and allows a new player',()=>{
+ const map=new Map([['unrelated','keep'],[COLLECTION_KEY,'["stick","bird"]']]);
+ const storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+ const guide=createCollection(['stick','bird'],storage);
+ assert.equal(guide.ids().length,2);
+ guide.clear();
+ assert.deepEqual(guide.ids(),[]);
+ assert.equal(map.has(COLLECTION_KEY),false);
+ assert.equal(map.get('unrelated'),'keep');
+ assert.deepEqual(createCollection(['stick','bird'],storage).ids(),[]);
+ const blocked=createCollection(['stick'],{getItem:()=> '["stick"]',removeItem(){throw Error('blocked');}});
+ blocked.clear();assert.deepEqual(blocked.ids(),[]);assert.equal(blocked.add('stick'),true);
+ assert.equal(guide.add('bird'),true);
 });

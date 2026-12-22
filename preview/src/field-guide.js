@@ -1,5 +1,5 @@
 // Field guide overlay. Its source is the caller's ordered, discovered-only collection.
-export function createFieldGuide({button,getEntries,total}){
+export function createFieldGuide({button,getEntries,total,onReset}){
  const create=(tag,className,text,id)=>{
   const element=document.createElement(tag);
   if(className)element.className=className;
@@ -39,7 +39,20 @@ export function createFieldGuide({button,getEntries,total}){
  const summary=create('p','field-guide__copy');
  copy.append(name,scientific,summary);
  book.append(leaf,copy);
- reading.append(empty,book);
+ const resetPanel=create('section','field-guide__reset-panel',null,'guide-reset-panel');
+ resetPanel.hidden=true;
+ resetPanel.setAttribute('aria-labelledby','guide-reset-title');
+ const resetTitle=create('h3',null,'重開一輪探索？','guide-reset-title');
+ const resetMessage=create('p',null,'這會清除本裝置上的生物發現紀錄，並回到森林入口，讓下一位玩家從零開始。','guide-reset-message');
+ const resetOptions=create('div','field-guide__reset-options');
+ const resetCancel=create('button',null,'取消','guide-reset-cancel');
+ const resetConfirm=create('button','field-guide__reset-danger','清空紀錄','guide-reset-confirm');
+ resetCancel.type=resetConfirm.type='button';
+ resetCancel.setAttribute('aria-describedby','guide-reset-message');
+ resetConfirm.setAttribute('aria-describedby','guide-reset-message');
+ resetOptions.append(resetCancel,resetConfirm);
+ resetPanel.append(resetTitle,resetMessage,resetOptions);
+ reading.append(empty,book,resetPanel);
 
  const controls=create('div','field-guide__controls');
  const previous=create('button','field-guide__turn','上一頁','guide-prev');
@@ -49,16 +62,29 @@ export function createFieldGuide({button,getEntries,total}){
  page.setAttribute('aria-live','polite');
  page.setAttribute('aria-atomic','true');
  controls.append(previous,page,next);
- dialog.append(header,reading,controls);
+ const footer=create('div','field-guide__footer');
+ const resetRow=create('div','field-guide__reset-row');
+ const reset=create('button','field-guide__reset','重置探索紀錄','guide-reset');
+ reset.type='button';
+ reset.setAttribute('aria-controls',resetPanel.id);
+ resetRow.hidden=true;
+ resetRow.append(reset);
+ footer.append(controls,resetRow);
+ dialog.append(header,reading,footer);
  document.body.append(dialog);
 
- let index=0,entries=[];
+ let index=0,entries=[],confirming=false,returnScroll=0;
  function draw(turn=0){
   const entry=entries[index];
   const count=entries.length;
   badge.textContent=count+' / '+total+' 種已發現';
-  book.hidden=!entry;
-  empty.hidden=!!entry;
+  if(!count)confirming=false;
+  resetPanel.hidden=!confirming;
+  footer.hidden=confirming;
+  resetRow.hidden=!count||typeof onReset!=='function';
+  reset.disabled=resetRow.hidden;
+  book.hidden=!entry||confirming;
+  empty.hidden=!!entry||confirming;
   const focused=document.activeElement;
   previous.disabled=index===0;
   next.disabled=index>=count-1;
@@ -123,28 +149,57 @@ export function createFieldGuide({button,getEntries,total}){
   // Refresh before opening so only already discovered records can be requested or rendered.
   refresh();
   draw();
+  reading.scrollTop=0;
   dialog.showModal();
   button.setAttribute('aria-expanded','true');
   close.focus({preventScroll:true});
  });
  function dismiss(){
   if(!dialog.open)return;
+  confirming=false;
+  draw();
   dialog.close();
   button.setAttribute('aria-expanded','false');
   button.focus({preventScroll:true});
  }
+ function cancelReset(){
+  if(!confirming)return;
+  confirming=false;
+  draw();
+  reading.scrollTop=returnScroll;
+  if(reset.disabled)close.focus({preventScroll:true});
+  else reset.focus({preventScroll:true});
+ }
+ function back(){if(confirming)cancelReset();else dismiss();}
  close.addEventListener('click',dismiss);
- dialog.addEventListener('cancel',event=>{event.preventDefault();dismiss();});
+ dialog.addEventListener('cancel',event=>{event.preventDefault();back();});
+ reset.addEventListener('click',()=>{
+  if(!dialog.open||confirming||reset.disabled)return;
+  returnScroll=reading.scrollTop;
+  confirming=true;
+  draw();
+  reading.scrollTop=0;
+  resetCancel.focus({preventScroll:true});
+ });
+ resetCancel.addEventListener('click',cancelReset);
+ resetConfirm.addEventListener('click',()=>{
+  if(!dialog.open||!confirming||!entries.length||typeof onReset!=='function')return;
+  confirming=false;
+  onReset();
+  index=0;
+  refresh();
+  dismiss();
+ });
  previous.addEventListener('click',()=>turn(-1));
  next.addEventListener('click',()=>turn(1));
  dialog.addEventListener('keydown',event=>{
   if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
   if(event.key==='Escape'){
-   event.preventDefault();event.stopPropagation();dismiss();return;
+   event.preventDefault();event.stopPropagation();back();return;
   }
   if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
    event.preventDefault();event.stopPropagation();
-   turn(event.key==='ArrowLeft'?-1:1);
+   if(!confirming)turn(event.key==='ArrowLeft'?-1:1);
   }
  });
  // Backdrop clicks dismiss; clicking internal padding does not.

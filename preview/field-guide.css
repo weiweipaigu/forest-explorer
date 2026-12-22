@@ -127,3 +127,32 @@
  .field-guide__copy {font-size:.88rem}
  .field-guide__controls {padding:6px 8px}
 }
+
+/* Reset stays below the paging controls and never competes with the mobile header. */
+.field-guide__reset-row {
+ display:flex;
+ justify-content:flex-end;
+ padding:0 16px 8px;
+ background:#f9f2e2;
+}
+#field-guide .field-guide__reset {
+ background:transparent;
+ color:#594835;
+ padding:7px 10px;
+ font-size:.82rem;
+}
+.field-guide__reset-panel {
+ box-sizing:border-box;
+ padding:14px;
+ background:#fdf6e6;
+ border:1px solid var(--guide-edge);
+ border-radius:8px;
+}
+.field-guide__reset-panel h3 {margin:0;font-size:1.08rem}
+.field-guide__reset-panel p {margin:8px 0 12px;font-size:.93rem;line-height:1.55}
+.field-guide__reset-options {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+#field-guide .field-guide__reset-danger {color:#7a3028;border-color:#ac695c;background:#f8e5dc}
+@media (max-width:460px) {
+ .field-guide__reset-row {padding:0 8px 6px}
+ .field-guide__reset-panel {padding:12px}
+}

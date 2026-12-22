@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import {paperTextures,paperLights,fitShadow} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {palette as C,spawn,observations as habitatObservations,wildlife,groundHeight,surfaceHeight,zones} from './scene-data.js?v=040';
-import {buildHabitat} from './habitat.js?v=040';
+import {palette as C,spawn,observations as habitatObservations,wildlife,groundHeight,surfaceHeight,zones} from './scene-data.js?v=041';
+import {buildHabitat} from './habitat.js?v=041';
 import {createHero} from './hero.js?v=023';
-import {WALK_SPEED,stepPosition,pathTo} from './movement.js?v=040';
-import {buildWildlife} from './wildlife.js?v=040';
-import {createMinimap} from './minimap.js?v=040';
-import {createAudio} from './audio.js?v=040';
-import {createFieldGuide} from './field-guide.js?v=040';
-import {createCollection} from './collection.js?v=040';
+import {WALK_SPEED,stepPosition,pathTo} from './movement.js?v=041';
+import {buildWildlife} from './wildlife.js?v=041';
+import {createMinimap} from './minimap.js?v=041';
+import {createAudio} from './audio.js?v=041';
+import {createFieldGuide} from './field-guide.js?v=041';
+import {createCollection} from './collection.js?v=041';
 const observations=[...habitatObservations,...wildlife];
 const speciesById=new Map(observations.filter(o=>o.scientific).map(o=>[o.id,o]));
 export function start(){
@@ -27,7 +27,7 @@ export function start(){
  let pos={...spawn},path=[],keys=new Set(),angle=.35,follow=new THREE.Vector3(pos.x,1,pos.z),last=performance.now(),time=0,seen=null,stopped=false;
  const minimap=createMinimap();
  const guideButton=document.getElementById('guide-toggle');
- const guide=createFieldGuide({button:guideButton,total,getEntries:()=>collection.ids().map(id=>speciesById.get(id))});
+ const guide=createFieldGuide({button:guideButton,total,getEntries:()=>collection.ids().map(id=>speciesById.get(id)),onReset(){collection.clear();updateCount();returnToEntrance();minimap.close();guide.refresh();}});
  guideButton.disabled=false;
 
  const offset=new THREE.Vector3(),ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3(),pointer=new THREE.Vector2();
@@ -75,7 +75,8 @@ export function start(){
  addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();path=[];marker.visible=false;});document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();path=[];marker.visible=false;}last=performance.now();});
  renderer.domElement.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(habitat.grounds,false);if(hits.length)hit.copy(hits[0].point);else if(!ray.ray.intersectPlane(plane,hit))return;keys.clear();path=pathTo(pos,{x:hit.x,z:hit.z});if(path.length){const dest=path[path.length-1];marker.position.set(dest.x,.11+groundHeight(dest.x,dest.z),dest.z);marker.visible=true;status.textContent='沿著可行走的地面探索';}else{marker.visible=false;status.textContent='這裡無法直接抵達，試試附近步道。';}});
  document.getElementById('turn').onclick=()=>{angle+=Math.PI/8;};
- document.getElementById('reset').onclick=()=>{pos={...spawn};minimap.update(pos,zones[0].title);path=[];keys.clear();angle=.35;follow.set(pos.x,1,pos.z);marker.visible=false;seen=null;note.hidden=true;};
+ function returnToEntrance(){pos={...spawn};minimap.update(pos,zones[0].title);path=[];keys.clear();angle=.35;follow.set(pos.x,1,pos.z);marker.visible=false;seen=null;note.hidden=true;}
+ document.getElementById('reset').onclick=returnToEntrance;
  document.getElementById('close-note').onclick=()=>{note.hidden=true;};
  stage.append(renderer.domElement);resize();addEventListener('resize',resize);
  function frame(now){if(stopped)return;const dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;if(document.hidden||guide.isOpen())return;time+=dt;let dx=0,dz=0;const forward=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0),right=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0);

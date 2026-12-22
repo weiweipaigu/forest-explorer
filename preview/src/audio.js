@@ -1,5 +1,5 @@
 // Original procedural sound synthesis; no external recordings, network or paid API.
-import {stream,landmarks} from './scene-data.js?v=040';
+import {stream,landmarks} from './scene-data.js?v=041';
 export function mixAt(pos){const d=Math.abs(pos.x-stream.x),f=Math.hypot(pos.x-landmarks.waterfall.x,pos.z-landmarks.waterfall.z),p=Math.hypot(pos.x-landmarks.pond.x,pos.z-landmarks.pond.z);return {forest:.045,stream:.13*Math.exp(-d/7),falls:.19*Math.exp(-f/10),pond:.055*Math.exp(-p/5),wood:d<stream.width/2+.4&&stream.bridges.some(z=>Math.abs(pos.z-z)<stream.bridgeHalf)};}
 export function createAudio(button,volume){
  let ctx=null,master=null,layers={},noise=null,enabled=true,available=true,stepDistance=0;

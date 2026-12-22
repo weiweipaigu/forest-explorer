@@ -79,12 +79,12 @@ observations.push({id:'pond',x:33,z:-9.5,target:{x:33,y:.85,z:-11},title:'林間
  ['squirrel',17,-27,18.1,-28.0,0],['muntjac',-29,-67,-30,-67,0],
  ['bat',34,-46,34,-48,2]
  ];
- const safeStation=(x,z)=>{
+ const safeStation=(x,z,ignoreId)=>{
   const clear=(a,b)=>a>=bounds.minX&&a<=bounds.maxX&&b>=bounds.minZ&&b<=bounds.maxZ&&
    !(Math.abs(a-stream.x)<stream.width/2+.28&&!stream.bridges.some(v=>Math.abs(b-v)<=stream.bridgeHalf-.28))&&
    !inPool(a,b)&&!isRockFace(a,b)&&!trees.some(([u,v,k])=>Math.hypot(a-u,b-v)<.48*k+.3)&&!rocks.some(([u,v,k])=>Math.hypot(a-u,b-v)<k+.3)&&
    !logs.some(l=>{const dx=a-l.x,dz=b-l.z,c=Math.cos(l.angle),s=Math.sin(l.angle);return Math.abs(dx*c-dz*s)<l.length/2+.35&&Math.abs(dx*s+dz*c)<.7;});
-  for(let r=0;r<=6;r+=.5)for(let i=0;i<16;i++){const a=Math.round((x+r*Math.cos(i*Math.PI/8))*2)/2,b=Math.round((z+r*Math.sin(i*Math.PI/8))*2)/2;if(clear(a,b)&&[...observations,...wildlife].every(o=>Math.hypot(a-o.x,b-o.z)>=2.9))return {x:a,z:b};}
+  for(let r=0;r<=6;r+=.5)for(let i=0;i<16;i++){const a=Math.round((x+r*Math.cos(i*Math.PI/8))*2)/2,b=Math.round((z+r*Math.sin(i*Math.PI/8))*2)/2;if(clear(a,b)&&[...observations,...wildlife].every(o=>o.id===ignoreId||Math.hypot(a-o.x,b-o.z)>=2.9))return {x:a,z:b};}
   throw new Error('找不到可行走觀察點');
  };
  for(const [id,x,z,tx,tz,y] of addedStations){
@@ -92,5 +92,18 @@ observations.push({id:'pond',x:33,z:-9.5,target:{x:33,y:.85,z:-11},title:'林間
   const trailMarker=id==='watersnake'||id==='bitterling';
   if(modelIds.includes(id))wildlife.push({id,kind:id,...p,target:{x:tx,y,z:tz},trailMarker,...species[id]});
   else observations.push({id,...p,target:{x:tx,y:groundHeight(tx,tz)+y,z:tz},...species[id],station:true});
+ }
+ // Relocate these actors after preserving the coordinates of all other stations.
+ // Positive Z is down (south) on the minimap. Marker and mesh can be separated on water.
+ const relocations=[
+  ['bluebottle',28,-15,27.7,-14.4,1.1],
+  ['grasshopper',39,-14.5,39.2,-13.9,0],
+  ['stick',36.5,13,34.8,11.7,.9],
+  ['beetle',30,-45,30,-46,0],
+  ['watersnake',35,-18.5,34.0,-15.0,.045]
+ ];
+ for(const [id,x,z,tx,tz,y] of relocations){
+  const actor=wildlife.find(o=>o.id===id);
+  Object.assign(actor,safeStation(x,z,id),{target:{x:tx,y,z:tz}});
  }
  for(const id of ['wood','inkcap']){const o=observations.find(o=>o.id===id);Object.assign(o,species[id]);}

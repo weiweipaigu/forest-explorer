@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {paperMaterial,makeCard,crossCard} from '../vendor/papercraft/lib/paperkit-3d.js';
-import {palette as C,trees,ferns,logs,rocks,stream,groundHeight,waterHeight,landmarks,trails,approachTrails,entrancePath} from './scene-data.js?v=040';
+import {palette as C,trees,ferns,logs,rocks,stream,groundHeight,waterHeight,landmarks,trails,approachTrails,entrancePath} from './scene-data.js?v=041';
 export function buildHabitat(scene,paper){
  const occluders=[];const grounds=[];const materials=new Map();
  const mat=c=>{if(!materials.has(c))materials.set(c,paperMaterial({color:c,map:paper.map,normalMap:paper.normalMap}));return materials.get(c);};
