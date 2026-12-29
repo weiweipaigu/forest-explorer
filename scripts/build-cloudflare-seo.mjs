@@ -10,6 +10,7 @@ export const seo = Object.freeze({
   imageAlt: '撒野森林探索遊戲畫面：森林、荷花池及探險家',
   imageWidth: 1440,
   imageHeight: 683,
+  favicon: 'https://www.weiweipaigu.com/assets/07_Logo/favicon.png',
 });
 
 export function isProductionBuild(env) {
@@ -42,6 +43,7 @@ export function renderProductionHtml(html) {
   const metadata = [
     name('description', seo.description),
     `<link rel="canonical" href="${esc(seo.url)}">`,
+    `<link rel="icon" type="image/png" href="${esc(seo.favicon)}">`,
     property('og:type', 'website'),
     property('og:locale', 'zh_TW'),
     property('og:site_name', '瑋瑋老師的撒野記事錄'),
@@ -75,6 +77,12 @@ export function buildCloudflareSeo(dir = fileURLToPath(new URL('../preview/', im
   const bytes = readFileSync(image);
   if (bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new Error('Forest share image must be a JPEG.');
   const html = renderProductionHtml(readFileSync(index, 'utf8'));
+  // Generate real crawl files only for the production custom-domain build.
+  // Without these files Cloudflare's SPA fallback returns game HTML for both URLs.
+  const robots = `User-agent: *\nAllow: /\nSitemap: ${seo.url}sitemap.xml\n`;
+  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${esc(seo.url)}</loc></url>\n</urlset>\n`;
+  writeFileSync(resolve(dir, 'robots.txt'), robots, 'utf8');
+  writeFileSync(resolve(dir, 'sitemap.xml'), sitemap, 'utf8');
   writeFileSync(index, html, 'utf8'); // Cloudflare's disposable build checkout only.
   console.log('Forest SEO: production metadata prepared for ' + seo.url);
   return true;
