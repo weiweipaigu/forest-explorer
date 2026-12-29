@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { seo, isProductionBuild, renderProductionHtml, buildCloudflareSeo } from '../scripts/build-cloudflare-seo.mjs';
@@ -27,6 +27,7 @@ test('production uses the approved title, description and self-canonical, with a
   assert.ok(output.includes(`<title>${seo.title}</title>`));
   assert.ok(output.includes(`<meta name="description" content="${seo.description}">`));
   assert.ok(output.includes(`<link rel="canonical" href="${seo.url}">`));
+  assert.ok(output.includes(`<link rel="icon" type="image/png" href="${seo.favicon}">`));
   assert.ok(output.includes('<meta name="robots" content="index,follow">'));
   assert.doesNotMatch(output.match(/<head\b[^>]*>[\s\S]*?<\/head>/i)[0], /noindex/i);
   assert.ok(output.includes(`<meta property="og:image" content="${seo.image}">`));
@@ -59,7 +60,7 @@ test('provider-hosted production aliases and preview URLs have noindex headers; 
   assert.doesNotMatch(providerHeaders, /https:\/\/forest\.weiweipaigu\.com/);
 });
 
-test('build writes only the production HTML; preview is unchanged', () => {
+test('production generates valid robots and sitemap; preview is unchanged', () => {
   const dir = mkdtempSync(join(tmpdir(), 'forest-seo-'));
   try {
     mkdirSync(join(dir, 'assets/social'), {recursive: true});
@@ -69,8 +70,14 @@ test('build writes only the production HTML; preview is unchanged', () => {
     writeFileSync(imgTarget, image);
     assert.equal(buildCloudflareSeo(dir, {CF_PAGES:'1', CF_PAGES_BRANCH:'feature/test'}),false);
     assert.equal(readFileSync(target, 'utf8'), source);
+    assert.equal(existsSync(join(dir,'robots.txt')),false);
+    assert.equal(existsSync(join(dir,'sitemap.xml')),false);
     assert.equal(buildCloudflareSeo(dir, prod),true);
     assert.equal(readFileSync(target, 'utf8'),renderProductionHtml(source));
+    assert.equal(readFileSync(join(dir,'robots.txt'),'utf8'),`User-agent: *\nAllow: /\nSitemap: ${seo.url}sitemap.xml\n`);
+    assert.equal(readFileSync(join(dir,'sitemap.xml'),'utf8'),`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${seo.url}</loc></url>\n</urlset>\n`);
+    assert.equal(existsSync(new URL('../preview/robots.txt',import.meta.url)),false);
+    assert.equal(existsSync(new URL('../preview/sitemap.xml',import.meta.url)),false);
     assert.deepEqual(readFileSync(imgTarget), image);
     assert.equal(readFileSync(new URL('../preview/index.html', import.meta.url),'utf8'), source);
   } finally { rmSync(dir,{recursive:true,force:true}); }
